@@ -3,7 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>You've intercepted a signal</title>
+  <title>Welcome to GD Productions</title>
+  <style>
+    .relay-choice:hover { background-color:#473039 !important; color:#ffffff !important; }
+    .choice-right:hover { background-color:#233a33 !important; color:#ceffea !important; }
+    .relay-choice:hover ~ .relay-screen .relay-patrol,
+    .relay-choice:hover ~ .relay-screen .relay-ready,
+    .gaze-zone:hover ~ .relay-view .relay-patrol,
+    .gaze-zone:hover ~ .relay-view .relay-ready { display:none !important; }
+    .choice-left:hover ~ .relay-screen .gaze-left,
+    .zone-left:hover ~ .relay-view .gaze-left,
+    .choice-center:hover ~ .relay-screen .gaze-center,
+    .zone-center:hover ~ .relay-view .gaze-center,
+    .choice-right:hover ~ .relay-screen .gaze-right,
+    .zone-right:hover ~ .relay-view .gaze-right { display:block !important; }
+    @media screen and (max-width: 420px) {
+      .welcome-title { font-size:30px !important; }
+    }
+  </style>
+  <style>
+    @media (hover: hover) and (pointer: fine) {
+      .relay-screen { position:relative; }
+      .gaze-zone {
+        display:block !important; position:absolute; top:0; bottom:0; width:33.333%; z-index:1;
+      }
+      .zone-left { left:0; }
+      .zone-center { left:33.333%; }
+      .zone-right { right:0; }
+    }
+  </style>
 </head>
 <body style="margin:0;padding:0;background-color:#08080a;color:#f2f1ed;font-family:Arial,Helvetica,sans-serif;">
   <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">{{PreviewText}}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</div>
@@ -14,39 +42,64 @@
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#141214" style="width:100%;max-width:600px;background-color:#141214;border:1px solid #342b30;">
           <tr>
             <td style="padding:26px 26px 19px;border-top:4px solid #e34f46;">
-              <p style="margin:0 0 14px;color:#ff948b;font:700 12px/1.5 'Courier New',monospace;letter-spacing:1.75px;">GD PRODUCTIONS / FIELD DISPATCH</p>
-              <h1 style="margin:0;color:#fff4ef;font:900 38px/1.05 Arial,Helvetica,sans-serif;letter-spacing:-1.5px;">You found our frequency.</h1>
-              <p style="margin:16px 0 0;color:#dfd3d4;font:16px/1.55 Arial,Helvetica,sans-serif;">Hey, I&rsquo;m Garreth. Thanks for joining me behind the scenes at GD Productions. I&rsquo;ll send you development updates, trailers, and release news from the worlds we&rsquo;re building. First, a little field test.</p>
+              <h1 class="welcome-title" style="margin:0;color:#fff4ef;font:900 38px/1.05 Arial,Helvetica,sans-serif;letter-spacing:-1.5px;">Welcome to<br>GD Productions.</h1>
+              <p style="margin:16px 0 0;color:#dfd3d4;font:16px/1.55 Arial,Helvetica,sans-serif;">Hey, I&rsquo;m Garreth. Thanks for joining me behind the scenes. You&rsquo;ll get development updates, trailers, and release news as our catalogue grows. To start, here&rsquo;s a playable transmission from one of our games.</p>
             </td>
           </tr>
           <tr>
-            <td bgcolor="#0e0b0e" style="border-block:1px solid #342b30;">
-              <a href="https://garrethdean.com/#cloaked-protocol-title" style="color:#ffb5ad;text-decoration:none;">
-                <img src="https://garrethdean.com/assets/images/newsletter-signal-eye.gif" alt="Cloaked Protocol surveillance eye. Open the live feed." width="598" style="display:block;width:100%;max-width:598px;height:auto;border:0;color:#ffb5ad;font:14px/1.4 Arial,sans-serif;">
-              </a>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:24px 26px 27px;">
-              <h2 style="margin:0 0 8px;color:#fff4ef;font:800 24px/1.15 Arial,Helvetica,sans-serif;">Which relay is the eye watching?</h2>
-              <p style="margin:0 0 15px;color:#dfd3d4;font:16px/1.55 Arial,Helvetica,sans-serif;">Watch where it settles. Choose that relay to decode a field briefing from <em>Cloaked Protocol</em>.</p>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+            <td style="padding:0 14px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#0e0b0e" style="width:100%;border:1px solid #533840;background-color:#0e0b0e;">
                 <tr>
-                  <td width="32%" align="center" bgcolor="#271c21" style="border:1px solid #70454c;">
-                    <a href="https://garrethdean.com/?relay=a7#cloaked-protocol-title" aria-label="Choose relay A7" style="display:block;padding:13px 5px;color:#fff4ef;font:700 16px/20px 'Courier New',monospace;letter-spacing:1px;text-decoration:none;">A7</a>
+                  <td style="padding:17px 15px 13px;">
+                    <p style="margin:0 0 7px;color:#ff948b;font:700 11px/1.4 'Courier New',monospace;letter-spacing:1.4px;">CLOAKED PROTOCOL / RELAY TEST</p>
+                    <h2 style="margin:0 0 7px;color:#fff4ef;font:800 25px/1.1 Arial,Helvetica,sans-serif;">Find the live relay.</h2>
+                    <p style="margin:0;color:#dfd3d4;font:15px/1.5 Arial,Helvetica,sans-serif;">Watch where the eye settles. Hover to test a relay, or choose one to open its response.</p>
                   </td>
-                  <td width="2%" aria-hidden="true">&nbsp;</td>
-                  <td width="32%" align="center" bgcolor="#271c21" style="border:1px solid #70454c;">
-                    <a href="https://garrethdean.com/?relay=c4#cloaked-protocol-title" aria-label="Choose relay C4" style="display:block;padding:13px 5px;color:#fff4ef;font:700 16px/20px 'Courier New',monospace;letter-spacing:1px;text-decoration:none;">C4</a>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:0 8px;text-align:center;font-size:0;">
+                    <a class="relay-choice choice-left" href="https://garrethdean.com/?relay=a7#cloaked-protocol-title" aria-label="Choose relay A7" style="display:inline-block;width:29%;margin:0 1%;padding:12px 0;border:1px solid #70454c;background-color:#271c21;color:#fff4ef;font:700 16px/20px 'Courier New',monospace;text-decoration:none;">A7</a>
+                    <a class="relay-choice choice-center" href="https://garrethdean.com/?relay=c4#cloaked-protocol-title" aria-label="Choose relay C4" style="display:inline-block;width:29%;margin:0 1%;padding:12px 0;border:1px solid #70454c;background-color:#271c21;color:#fff4ef;font:700 16px/20px 'Courier New',monospace;text-decoration:none;">C4</a>
+                    <a class="relay-choice choice-right" href="https://garrethdean.com/?relay=e9#cloaked-protocol-title" aria-label="Choose relay E9" style="display:inline-block;width:29%;margin:0 1%;padding:12px 0;border:1px solid #70454c;background-color:#271c21;color:#fff4ef;font:700 16px/20px 'Courier New',monospace;text-decoration:none;">E9</a>
+                    <div class="relay-screen" style="margin:12px 0 0;background-color:#0e0b0e;">
+                      <!--[if !mso]><!-->
+                      <a class="gaze-zone zone-left" href="https://garrethdean.com/?relay=a7#cloaked-protocol-title" tabindex="-1" aria-hidden="true" style="display:none;mso-hide:all;"></a>
+                      <a class="gaze-zone zone-center" href="https://garrethdean.com/?relay=c4#cloaked-protocol-title" tabindex="-1" aria-hidden="true" style="display:none;mso-hide:all;"></a>
+                      <a class="gaze-zone zone-right" href="https://garrethdean.com/?relay=e9#cloaked-protocol-title" tabindex="-1" aria-hidden="true" style="display:none;mso-hide:all;"></a>
+                      <!--<![endif]-->
+                      <div class="relay-view">
+                        <a class="relay-patrol" href="https://garrethdean.com/#cloaked-protocol-title" style="display:block;color:#ffb5ad;text-decoration:none;">
+                          <img src="https://garrethdean.com/assets/images/newsletter-signal-eye.gif" alt="Cloaked Protocol surveillance eye. Open the live feed." width="552" style="display:block;width:100%;max-width:552px;height:auto;border:0;color:#ffb5ad;font:14px/1.4 Arial,sans-serif;">
+                        </a>
+                        <!--[if !mso]><!-->
+                        <img class="gaze-left" src="https://garrethdean.com/assets/images/newsletter-eye-left.jpg" alt="" width="552" style="display:none;width:100%;max-width:552px;height:auto;border:0;mso-hide:all;">
+                        <img class="gaze-center" src="https://garrethdean.com/assets/images/newsletter-eye-center.jpg" alt="" width="552" style="display:none;width:100%;max-width:552px;height:auto;border:0;mso-hide:all;">
+                        <img class="gaze-right" src="https://garrethdean.com/assets/images/newsletter-eye-right.jpg" alt="" width="552" style="display:none;width:100%;max-width:552px;height:auto;border:0;mso-hide:all;">
+                        <!--<![endif]-->
+                        <div style="padding:8px 4px;color:#dfb0b3;font:700 11px/17px 'Courier New',monospace;" aria-hidden="true">
+                          <span class="relay-ready" style="display:block;">AWAITING RELAY</span>
+                          <!--[if !mso]><!-->
+                          <span class="gaze-left" style="display:none;mso-hide:all;">A7 &middot; DECOY SIGNAL</span>
+                          <span class="gaze-center" style="display:none;mso-hide:all;">C4 &middot; DECOY SIGNAL</span>
+                          <span class="gaze-right" style="display:none;color:#b6edda;mso-hide:all;">E9 &middot; SIGNAL LOCKED</span>
+                          <!--<![endif]-->
+                        </div>
+                      </div>
+                    </div>
                   </td>
-                  <td width="2%" aria-hidden="true">&nbsp;</td>
-                  <td width="32%" align="center" bgcolor="#271c21" style="border:1px solid #70454c;">
-                    <a href="https://garrethdean.com/?relay=e9#cloaked-protocol-title" aria-label="Choose relay E9" style="display:block;padding:13px 5px;color:#fff4ef;font:700 16px/20px 'Courier New',monospace;letter-spacing:1px;text-decoration:none;">E9</a>
+                </tr>
+                <tr>
+                  <td style="padding:5px 15px 14px;color:#c5b7bc;font:13px/1.6 Arial,Helvetica,sans-serif;">
+                    Feed frozen? Find the only relay that repeats.<br><span style="color:#ffaaa1;font:700 13px/1.7 'Courier New',monospace;">A7&nbsp; / &nbsp;E9&nbsp; / &nbsp;C4&nbsp; / &nbsp;E9</span>
                   </td>
                 </tr>
               </table>
-              <p style="margin:14px 0 0;color:#c5b7bc;font:13px/1.6 Arial,Helvetica,sans-serif;">Feed frozen? Find the only relay that repeats in the trace.<br><span style="color:#ffaaa1;font:700 13px/1.7 'Courier New',monospace;">A7&nbsp; / &nbsp;E9&nbsp; / &nbsp;C4&nbsp; / &nbsp;E9</span></p>
-              <p style="margin:22px 0 0;color:#dfd3d4;font:15px/1.5 Arial,Helvetica,sans-serif;">See you in the field,<br><strong style="color:#fff4ef;">Garreth</strong></p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 26px 25px;">
+              <a href="https://garrethdean.com/games" style="color:#ffaaa1;font:700 15px/1.5 Arial,Helvetica,sans-serif;text-decoration:underline;">Explore all our games</a>
+              <p style="margin:16px 0 0;color:#dfd3d4;font:15px/1.5 Arial,Helvetica,sans-serif;">Thanks for playing,<br><strong style="color:#fff4ef;">Garreth</strong></p>
             </td>
           </tr>
         </table>
