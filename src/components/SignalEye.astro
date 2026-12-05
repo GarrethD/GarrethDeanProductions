@@ -1,0 +1,169 @@
+<canvas class="signal-eye" width="832" height="420" aria-hidden="true"></canvas>
+
+<style>
+  .signal-eye {
+    position: absolute;
+    top: clamp(85px, 24%, 220px);
+    right: max(var(--gutter), calc((100vw - var(--max)) / 2));
+    width: min(45vw, 608px);
+    height: auto;
+    background: radial-gradient(ellipse at center, #090506 14%, #090506e6 44%, transparent 73%);
+    pointer-events: none;
+  }
+
+  @media (max-width: 760px) {
+    .signal-eye {
+      position: relative;
+      inset: auto;
+      place-self: center;
+      width: min(100%, 470px);
+      margin-bottom: 24px;
+    }
+  }
+</style>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>(".signal-eye");
+  const context = canvas?.getContext("2d");
+  const hero = canvas?.closest<HTMLElement>(".home-hero");
+
+  if (canvas && context && hero) {
+    const { width, height } = canvas;
+    const cellWidth = 8;
+    const cellHeight = 10;
+    const columns = width / cellWidth;
+    const rows = height / cellHeight;
+    const aspect = width / height;
+    const glyphs = " .:;=+*#%@";
+    const bone = ["#472e30", "#765558", "#a88785", "#d2adab", "#f6dfd8"];
+    const red = ["#532020", "#8c2b2c", "#b93938", "#e34f4d", "#ff8179"];
+    const noise = Array.from({ length: columns * rows }, (_, index) => {
+      const sample = Math.sin((index + 1) * 127.1) * 43758.5453;
+      return sample - Math.floor(sample);
+    });
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const blinkDuration = 280;
+    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+    let gazeX = 0;
+    let gazeY = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let clickAt = -Infinity;
+    let frame = 0;
+    let lastFrame = 0;
+
+    context.font = "10px monospace";
+    context.textBaseline = "middle";
+
+    const draw = (blink: number) => {
+      context.clearRect(0, 0, width, height);
+      const opening = 1 - 0.96 * blink;
+
+      for (let row = 0; row < rows; row++) {
+        const y = (row + 0.5) / rows * 2 - 1;
+        const shift = blink > 0.4 && row % 7 < 2 ? Math.round(blink * (row % 3 - 1) * 3) : 0;
+
+        for (let column = 0; column < columns; column++) {
+          const x = (column + 0.5) / columns * 2 - 1;
+          const grain = noise[row * columns + column];
+          const arc = Math.max(0, 1 - (x / 0.94) ** 2) ** 0.85;
+          const lidY = y - 0.14 * x - 0.05 * x * x;
+          const upper = -0.66 * arc * (1 - 0.12 * x) * opening;
+          const lower = 0.56 * arc * (1 + 0.13 * x) * opening;
+          const edge = Math.min(lidY - upper, lower - lidY);
+          let light: number;
+          let crimson: boolean;
+
+          if (arc > 0 && edge > 0) {
+            const dx = (x - gazeX) * aspect;
+            const dy = lidY - gazeY;
+            const radius = Math.hypot(dx, dy);
+            const lidShade = 0.3 + 0.7 * Math.min(edge * 8, 1);
+
+            if (radius < 0.34 + 0.04 * blink) {
+              const reflection = Math.hypot(dx + 0.09, dy + 0.12);
+              light = Math.max(0, 1 - reflection * 9) * 0.85;
+              crimson = false;
+            } else if (radius < 0.69) {
+              const angle = Math.atan2(dy, dx);
+              const fibers = 0.55 * Math.sin(angle * 47 + radius * 9) + 0.45 * Math.sin(angle * 29 - radius * 17);
+              const irisRim = Math.min(1, (0.69 - radius) * 19);
+              light = (0.7 + 0.18 * fibers + 0.13 * grain) * irisRim * lidShade;
+              crimson = fibers > 0.02 || radius < 0.43;
+            } else {
+              light = (0.7 + 0.23 * grain - 0.33 * Math.abs(x)) * lidShade;
+              crimson = grain > 0.91 || edge < 0.04;
+            }
+          } else {
+            const lidRim = Math.max(0, 1 - Math.abs(edge + 0.035) * 14);
+            const fold = Math.max(0, 1 - Math.abs(edge + 0.20) * 5);
+            light = arc * (0.36 * lidRim + 0.24 * fold * grain + 0.09 * grain);
+            crimson = grain > 0.45 || blink > 0.4;
+          }
+
+          const level = Math.round(clamp(light, 0, 1) * (glyphs.length - 1));
+          if (level === 0) continue;
+
+          context.fillStyle = (crimson ? red : bone)[Math.floor(level / 2)];
+          const glyph = level === 6 && grain > 0.76 ? "0" : glyphs[level];
+          context.fillText(glyph, (column + shift) * cellWidth + 1, (row + 0.5) * cellHeight);
+        }
+      }
+    };
+
+    function animate(now: number) {
+      const elapsed = lastFrame ? now - lastFrame : 16;
+      const ease = 1 - Math.exp(-elapsed / 52);
+      gazeX += (targetX - gazeX) * ease;
+      gazeY += (targetY - gazeY) * ease;
+
+      const blinkProgress = clamp((now - clickAt) / blinkDuration, 0, 1);
+      const tracking = Math.abs(targetX - gazeX) + Math.abs(targetY - gazeY) > 0.001;
+      if (!tracking) {
+        gazeX = targetX;
+        gazeY = targetY;
+      }
+
+      draw(blinkProgress < 1 ? Math.sin(blinkProgress * Math.PI) ** 1.6 : 0);
+
+      lastFrame = tracking || blinkProgress < 1 ? now : 0;
+      frame = lastFrame ? requestAnimationFrame(animate) : 0;
+    }
+
+    const aim = (event: MouseEvent) => {
+      const bounds = canvas.getBoundingClientRect();
+      targetX = clamp((event.clientX - bounds.left) / bounds.width - 0.5, -0.36, 0.36);
+      targetY = clamp((event.clientY - bounds.top) / bounds.height - 0.5, -0.34, 0.34);
+    };
+
+    draw(0);
+
+    hero.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch" || reducedMotion.matches) return;
+      aim(event);
+      if (!frame) frame = requestAnimationFrame(animate);
+    }, { passive: true });
+
+    hero.addEventListener("pointerleave", () => {
+      if (reducedMotion.matches) return;
+      targetX = targetY = 0;
+      if (!frame) frame = requestAnimationFrame(animate);
+    });
+
+    hero.addEventListener("click", (event) => {
+      if (reducedMotion.matches || event.detail === 0) return;
+      aim(event);
+      clickAt = performance.now();
+      if (!frame) frame = requestAnimationFrame(animate);
+    });
+
+    reducedMotion.addEventListener("change", () => {
+      if (!reducedMotion.matches) return;
+      cancelAnimationFrame(frame);
+      frame = lastFrame = gazeX = gazeY = targetX = targetY = 0;
+      clickAt = -Infinity;
+      draw(0);
+    });
+  }
+</script>
