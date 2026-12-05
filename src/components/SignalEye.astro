@@ -91,6 +91,7 @@
     let initialBlink = 0;
     let clickAt = -Infinity;
     let lastInputAt = performance.now();
+    let finger: Touch | null = null;
     let idle = 0;
     let idleYaw = 0;
     let idlePitch = 0;
@@ -208,11 +209,13 @@
       const follow = (value: number, target: number, time: number) => (
         Math.abs(target - value) < 0.001 ? target : mix(value, target, 1 - Math.exp(-elapsed / time))
       );
+      if (finger) aim(finger);
       const travel = Math.hypot(targetYaw - yaw, targetPitch - pitch);
       const age = now - clickAt;
-      const quietFor = now - lastInputAt;
-      yaw = follow(yaw, targetYaw, 59);
-      pitch = follow(pitch, targetPitch, 59);
+      const quietFor = finger ? 0 : now - lastInputAt;
+      const gazeResponse = finger ? 32 : 59;
+      yaw = follow(yaw, targetYaw, gazeResponse);
+      pitch = follow(pitch, targetPitch, gazeResponse);
       focus = follow(focus, targetFocus, 105);
       idle = follow(idle, smooth((quietFor - 320) / 720), 95);
 
@@ -248,17 +251,20 @@
       frame = requestAnimationFrame(animate);
     }
 
-    const aim = (event: MouseEvent) => {
-      lastInputAt = performance.now();
+    const aim = ({ clientX, clientY }: Pick<MouseEvent, "clientX" | "clientY">) => {
       const bounds = canvas.getBoundingClientRect();
-      const x = (event.clientX - bounds.left - bounds.width / 2) / (bounds.width * 0.53);
-      const y = (event.clientY - bounds.top - bounds.height / 2) / (bounds.height * 0.64);
+      const x = (clientX - bounds.left - bounds.width / 2) / (bounds.width * 0.53);
+      const y = (clientY - bounds.top - bounds.height / 2) / (bounds.height * 0.64);
       targetYaw = clamp(x, -1, 1) * 0.51;
       targetPitch = clamp(y, -1, 1) * 0.36;
       targetFocus = 1 - smooth(Math.hypot(x, y));
     };
 
     const syncPlayback = () => {
+      if (document.hidden && finger) {
+        finger = null;
+        lastInputAt = performance.now();
+      }
       if (!visible || document.hidden || reducedMotion.matches) {
         cancelAnimationFrame(frame);
         frame = lastFrame = 0;
@@ -274,26 +280,48 @@
     draw(0, 0);
 
     hero.addEventListener("pointermove", (event) => {
-      if (event.pointerType === "touch" || reducedMotion.matches) return;
+      if (event.pointerType === "touch" || finger || reducedMotion.matches) return;
+      lastInputAt = performance.now();
       aim(event);
     }, { passive: true });
 
-    hero.addEventListener("pointerleave", () => {
-      if (reducedMotion.matches) return;
+    hero.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch" || finger || reducedMotion.matches) return;
       lastInputAt = performance.now();
       targetYaw = targetPitch = targetFocus = 0;
     });
+
+    // Touch moves keep reporting finger coordinates when native scrolling cancels pointer events.
+    const trackFinger = (event: TouchEvent) => {
+      if (reducedMotion.matches || event.touches.length !== 1) return;
+      finger = event.touches.item(0);
+    };
+
+    const releaseFinger = (event: TouchEvent) => {
+      if (!finger) return;
+      const released = Array.from(event.changedTouches).find(({ identifier }) => identifier === finger?.identifier);
+      if (!released) return;
+      finger = null;
+      lastInputAt = performance.now();
+      if (visible && event.type === "touchend") aim(released);
+    };
+
+    document.addEventListener("touchstart", trackFinger, { passive: true });
+    document.addEventListener("touchmove", trackFinger, { passive: true });
+    document.addEventListener("touchend", releaseFinger, { passive: true });
+    document.addEventListener("touchcancel", releaseFinger, { passive: true });
 
     hero.addEventListener("click", (event) => {
       if (reducedMotion.matches || event.detail === 0) return;
       aim(event);
       initialBlink = blink;
       idleBlinkAt = -Infinity;
-      clickAt = lastInputAt;
+      clickAt = lastInputAt = performance.now();
     });
 
     reducedMotion.addEventListener("change", () => {
       if (reducedMotion.matches) {
+        finger = null;
         yaw = pitch = focus = targetYaw = targetPitch = targetFocus = blink = initialBlink = 0;
         idle = idleYaw = idlePitch = glanceYaw = glancePitch = 0;
         pupil = restPupil;

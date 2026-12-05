@@ -106,6 +106,7 @@ main { display: grid; }
   position: relative;
   display: grid;
   align-items: end;
+  touch-action: pan-y pinch-zoom;
   min-height: min(940px, 100svh);
   padding: 150px max(var(--gutter), calc((100vw - var(--max)) / 2)) 76px;
   border-bottom: 1px solid var(--line);
