@@ -1,5 +1,10 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const captchaSource = "https://www.recaptcha.net/recaptcha/";
+Astro.csp?.insertScriptResource(captchaSource);
+Astro.csp?.insertDirective(`frame-src ${captchaSource}`);
+Astro.csp?.insertDirective(`connect-src ${captchaSource}`);
 ---
 
 <BaseLayout
@@ -11,7 +16,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <div>
       <p class="eyebrow">Newsletter</p>
       <h1>Get game updates.</h1>
-      <p>Join the newsletter for news about Cloaked Protocol, Augment Protocol, trailers, and release dates.</p>
+      <p>Development updates, trailers, and release news from GD Productions.</p>
     </div>
     <div class="newsletter-card">
       <script

@@ -29,4 +29,4 @@ The static site is generated in `dist/`.
 
 ## Newsletter
 
-Copy `.env.example` to `.env` and provide the public Supabase URL and publishable key. Newsletter signups are written to `public.newsletter_subscribers`.
+The newsletter page embeds the EmailOctopus signup form. Manage its subscriber list and settings in EmailOctopus. The site's newsletter page allows the reCAPTCHA host used by that embed.

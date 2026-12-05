@@ -462,55 +462,65 @@ h1, h2, h3, p { margin-top: 0; }
 .game-feature__logo--cloaked { width: min(460px, 100%); height: 190px; }
 .game-feature__summary { margin-top: 26px; }
 
-.studio-strip, .newsletter-page, .about-grid, .tools-empty {
+.studio-strip, .newsletter-page, .tools-empty {
   width: min(calc(100% - 2 * var(--gutter)), var(--max));
   margin-inline: auto;
 }
 
 .studio-strip {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  align-items: end;
-  gap: 40px;
-  padding-block: clamp(70px, 9vw, 120px);
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  padding-block: clamp(44px, 7vw, 96px);
   border-top: 1px solid var(--line);
 }
-.studio-strip h2, .newsletter-page h1, .about-grid h2, .tools-empty h2 {
+.tools-empty h2 {
   margin: 10px 0 0;
   font: 700 clamp(2.5rem, 5vw, 4.8rem)/1.1 var(--font-display);
   letter-spacing: -.055em;
 }
-.studio-strip > p, .about-grid p, .tools-empty p {
+.studio-strip h2 {
+  margin: 0;
+  font: 600 clamp(2.45rem, 4.5vw, 4rem)/1.05 var(--font-display);
+  letter-spacing: -.02em;
+}
+
+.studio-strip__copy p, .tools-empty p {
   color: var(--muted);
   font-size: 1.05rem;
   line-height: 1.7;
 }
 
-.newsletter-page {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: clamp(40px, 8vw, 120px);
-  min-height: 100svh;
-  padding-block: 140px 80px;
-}
-.newsletter-page h1 { font-size: clamp(3.8rem, 8vw, 7.8rem); }
-.newsletter-page > div > p:last-child { max-width: 620px; color: var(--muted); font-size: 1.1rem; line-height: 1.7; }
-.newsletter-card {
-  padding: clamp(22px, 3vw, 34px);
-  border: 1px solid rgba(242, 241, 237, .72);
-  background: #090909;
+.studio-strip__copy p { max-width: 46ch; margin: 16px 0 22px; }
+.studio-strip__art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.15;
+  object-fit: cover;
+  object-position: center 57%;
+  border: 1px solid var(--line);
 }
 
-.about-grid {
+.newsletter-page {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
   align-items: center;
-  gap: clamp(40px, 7vw, 100px);
-  padding-bottom: 120px;
+  gap: clamp(22px, 6vw, 86px);
+  min-height: min(660px, 82svh);
+  padding-block: 140px 80px;
 }
-.about-grid > img { width: 100%; max-height: 720px; object-fit: cover; filter: grayscale(.45) contrast(1.12); }
-.about-grid .button { margin-top: 22px; }
+.newsletter-page h1 {
+  margin: 0 0 18px;
+  font: 700 clamp(2.8rem, 6.4vw, 5.4rem)/1.02 var(--font-display);
+  letter-spacing: -.03em;
+}
+.newsletter-page > div > p:last-child { max-width: 43ch; margin-bottom: 0; color: var(--muted); font-size: 1.1rem; line-height: 1.6; }
+.newsletter-card {
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid var(--line-bright);
+  background: var(--surface);
+}
 
 .tools-empty {
   display: grid;
@@ -583,11 +593,12 @@ h1, h2, h3, p { margin-top: 0; }
   }
   .site-nav.is-open { display: grid; }
   .site-nav a { padding: 15px 0; border-bottom: 1px solid var(--line); }
-  .capability, .dispatch, .studio-strip, .newsletter-page, .about-grid, .tool-card,
+  .capability, .dispatch, .studio-strip, .newsletter-page, .tool-card,
   .game-feature, .game-feature:nth-child(even),
   .grid-panel, .section-grid, .section-grid--triple, .news-grid, .news-grid--full,
   .project-card, .store-cards, .store-card { grid-template-columns: 1fr; }
   .capability__grid { grid-template-columns: 1fr; }
+  .studio-strip__art { grid-row: 1; }
   .game-feature:nth-child(even) .game-feature__media { order: 0; }
   .dispatch { align-items: start; }
   .press-dashboard__grid, .press-profile-grid, .press-assets { grid-template-columns: 1fr; }
@@ -618,6 +629,7 @@ h1, h2, h3, p { margin-top: 0; }
   .game-feature__media { min-height: 390px; }
   .game-feature__meta { margin-bottom: 28px; }
   .page-hero { padding-top: 130px; }
+  .newsletter-page { min-height: auto; padding-block: 116px 56px; }
   .press-form--grid { grid-template-columns: 1fr; }
   .press-form__full { grid-column: auto; }
   .store-hero { min-height: 620px; }
