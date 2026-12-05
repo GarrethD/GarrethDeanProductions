@@ -1,0 +1,155 @@
+---
+const { poster } = Astro.props;
+---
+
+<figure class="augment-machine">
+  <div class="augment-machine__stage">
+    <canvas width="780" height="456" role="img" aria-label="An ASCII combat machine with red optics and a hinged metal jaw"></canvas>
+    <noscript><img src={poster} alt="Megan in front of Augment Protocol’s skull-faced machine" /></noscript>
+  </div>
+  <figcaption class="augment-machine__bar">
+    <span class="eyebrow">Combat machine</span>
+    <button class="button button--ghost" type="button" hidden>Trigger surge</button>
+  </figcaption>
+</figure>
+
+<style>
+  .augment-machine {
+    overflow: hidden;
+    margin: 0;
+    border: 1px solid var(--line-bright);
+    background: #130e13;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .augment-machine__stage {
+    position: relative;
+    background: radial-gradient(ellipse at 50% 49%, #24151d, #100c14 50%, #08070a 82%);
+  }
+
+  canvas { display: block; width: 100%; height: auto; }
+  .augment-machine__stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+  .augment-machine__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 60px;
+    padding: 8px 10px 8px 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .augment-machine__bar .button { min-height: 44px; padding-inline: 12px; font-size: .75rem; }
+  .augment-machine__bar .button[hidden] { display: none; }
+
+  @media (max-width: 420px) {
+    .augment-machine__bar .eyebrow { font-size: .72rem; }
+  }
+</style>
+
+<script>
+  import { createMachineRenderer } from "./augment-machine";
+
+  const stage = document.querySelector<HTMLElement>(".augment-machine__stage");
+  const canvas = stage?.querySelector("canvas");
+  const button = stage?.parentElement?.querySelector("button");
+  const paint = canvas && createMachineRenderer(canvas);
+
+  if (stage && canvas && button && paint) {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let targetYaw = 0;
+    let targetPitch = 0;
+    let yaw = 0;
+    let pitch = 0;
+    let lastInput = performance.now();
+    let surgeAt = -Infinity;
+    let finger: Touch | null = null;
+    let visible = false;
+    let frame = 0;
+    let lastFrame = 0;
+    let lastPaint = -Infinity;
+    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+    const aim = ({ clientX, clientY }: Pick<MouseEvent, "clientX" | "clientY">) => {
+      const bounds = canvas.getBoundingClientRect();
+      targetYaw = clamp((clientX - bounds.left) / bounds.width - .5, -.5, .5) * .99;
+      targetPitch = clamp((clientY - bounds.top) / bounds.height - .5, -.5, .5) * .55;
+    };
+
+    const animate = (now: number) => {
+      if (finger) aim(finger);
+      const idle = finger ? 0 : clamp((now - lastInput - 380) / 850, 0, 1);
+      const ease = 1 - Math.exp(-(lastFrame ? now - lastFrame : 16) / (finger ? 45 : 72));
+      yaw += (targetYaw + idle * .065 * Math.sin(now / 660) - yaw) * ease;
+      pitch += (targetPitch + idle * .033 * Math.sin(now / 910 + .8) - pitch) * ease;
+      lastFrame = now;
+
+      if (now - lastPaint >= 30) {
+        const progress = clamp((now - surgeAt) / 750, 0, 1);
+        const surge = Math.sin(Math.PI * progress) ** .8;
+        paint(yaw, pitch, surge, progress < 1 ? progress : -1);
+        lastPaint = now;
+      }
+      frame = requestAnimationFrame(animate);
+    };
+
+    const syncPlayback = () => {
+      if (!visible || document.hidden || motion.matches) {
+        cancelAnimationFrame(frame);
+        frame = lastFrame = 0;
+        if (document.hidden || motion.matches) finger = null;
+      } else if (!frame) {
+        lastPaint = -Infinity;
+        frame = requestAnimationFrame(animate);
+      }
+    };
+
+    const pointAt = (event: PointerEvent) => {
+      if (motion.matches || event.pointerType === "touch" || finger) return;
+      lastInput = performance.now();
+      aim(event);
+    };
+
+    const trackFinger = (event: TouchEvent) => {
+      if (!motion.matches && event.touches.length === 1) finger = event.touches.item(0);
+    };
+
+    const releaseFinger = (event: TouchEvent) => {
+      if (!finger || Array.from(event.touches).some(({ identifier }) => identifier === finger?.identifier)) return;
+      finger = null;
+      lastInput = performance.now();
+    };
+
+    const trigger = () => { if (!motion.matches) surgeAt = performance.now(); };
+    stage.addEventListener("pointermove", pointAt, { passive: true });
+    stage.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch" || finger || motion.matches) return;
+      lastInput = performance.now();
+      targetYaw = targetPitch = 0;
+    });
+    stage.addEventListener("touchstart", trackFinger, { passive: true });
+    stage.addEventListener("touchmove", trackFinger, { passive: true });
+    stage.addEventListener("touchend", releaseFinger, { passive: true });
+    stage.addEventListener("touchcancel", releaseFinger, { passive: true });
+    stage.addEventListener("click", trigger);
+    button.addEventListener("click", trigger);
+    button.hidden = motion.matches;
+
+    paint(0, 0, 0, -1);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncPlayback();
+    }, { threshold: .01 }).observe(stage);
+    document.addEventListener("visibilitychange", syncPlayback);
+    motion.addEventListener("change", () => {
+      button.hidden = motion.matches;
+      if (motion.matches) {
+        surgeAt = -Infinity;
+        targetYaw = targetPitch = yaw = pitch = 0;
+        paint(0, 0, 0, -1);
+      }
+      syncPlayback();
+    });
+  }
+</script>

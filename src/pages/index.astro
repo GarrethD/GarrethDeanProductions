@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import AugmentMachine from "../components/AugmentMachine.astro";
 import SurveillanceFeed from "../components/SurveillanceFeed.astro";
 import { featuredGames } from "../data/site";
 ---
@@ -36,6 +37,8 @@ import { featuredGames } from "../data/site";
           <div class="home-game__media">
             {game.id === "cloaked-protocol" ? (
               <SurveillanceFeed />
+            ) : game.id === "augment-protocol" ? (
+              <AugmentMachine poster={game.image} />
             ) : (
               <img src={game.image} alt={game.title + " artwork"} width="800" height="450" loading="lazy" />
             )}
