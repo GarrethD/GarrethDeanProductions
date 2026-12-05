@@ -1,9 +1,9 @@
-<canvas class="signal-eye" width="832" height="420" aria-hidden="true"></canvas>
+<canvas class="signal-eye" width="840" height="504" aria-hidden="true"></canvas>
 
 <style>
   .signal-eye {
     position: absolute;
-    top: clamp(85px, 24%, 220px);
+    top: clamp(85px, 21%, 205px);
     right: max(var(--gutter), calc((100vw - var(--max)) / 2));
     width: min(45vw, 608px);
     height: auto;
@@ -29,115 +29,200 @@
 
   if (canvas && context && hero) {
     const { width, height } = canvas;
-    const cellWidth = 8;
-    const cellHeight = 10;
+    const cellWidth = 5;
+    const cellHeight = 7;
     const columns = width / cellWidth;
     const rows = height / cellHeight;
-    const aspect = width / height;
-    const glyphs = " .:;=+*#%@";
-    const bone = ["#472e30", "#765558", "#a88785", "#d2adab", "#f6dfd8"];
-    const red = ["#532020", "#8c2b2c", "#b93938", "#e34f4d", "#ff8179"];
+    const globeRadius = 1.69;
+    const glyphs = " .:;=+*#%@01X";
+    const tones = [
+      "#482a2e", "#785358", "#a58583", "#d9b8b2", "#fff0e4",
+      "#541e28", "#903742", "#bd5059", "#e56a71", "#ff938a",
+      "#cc2243", "#46b8ad",
+    ];
     const noise = Array.from({ length: columns * rows }, (_, index) => {
       const sample = Math.sin((index + 1) * 127.1) * 43758.5453;
       return sample - Math.floor(sample);
     });
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const blinkDuration = 280;
-    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+    const profile = Array.from({ length: columns }, (_, column) => {
+      const x = (column + 0.5) / columns * 2 - 1;
+      const arch = Math.max(0, 1 - (x / 0.95) ** 2) ** 0.86;
+      return {
+        x,
+        arch,
+        sphereX: x * width / height / globeRadius,
+        axis: 0.19 * x + 0.035 * x * x,
+        upper: -0.65 + 0.09 * x,
+        lower: 0.54 + 0.11 * x,
+        fold: 0.17 + 0.04 * Math.sin(x * 8),
+      };
+    });
+    const atlas = document.createElement("canvas");
+    atlas.width = glyphs.length * cellWidth;
+    atlas.height = tones.length * cellHeight;
+    const ink = atlas.getContext("2d");
+    if (!ink) throw new Error("Could not create eye glyph atlas");
+    ink.font = "7px monospace";
+    ink.textBaseline = "middle";
+    tones.forEach((tone, row) => {
+      ink.fillStyle = tone;
+      for (let glyph = 1; glyph < glyphs.length; glyph++) {
+        ink.fillText(glyphs[glyph], glyph * cellWidth, (row + 0.5) * cellHeight);
+      }
+    });
 
-    let gazeX = 0;
-    let gazeY = 0;
-    let targetX = 0;
-    let targetY = 0;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const restPupil = 0.245;
+    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+    const smooth = (value: number) => {
+      const t = clamp(value, 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const mix = (start: number, end: number, t: number) => start + (end - start) * t;
+
+    let yaw = 0;
+    let pitch = 0;
+    let focus = 0;
+    let pupil = restPupil;
+    let targetYaw = 0;
+    let targetPitch = 0;
+    let targetFocus = 0;
+    let blink = 0;
+    let initialBlink = 0;
     let clickAt = -Infinity;
     let frame = 0;
     let lastFrame = 0;
 
-    context.font = "10px monospace";
-    context.textBaseline = "middle";
-
-    const draw = (blink: number) => {
+    const draw = (now: number, distortion: number) => {
       context.clearRect(0, 0, width, height);
-      const opening = 1 - 0.96 * blink;
+      const cosYaw = Math.cos(yaw);
+      const sinYaw = Math.sin(yaw);
+      const cosPitch = Math.cos(pitch);
+      const sinPitch = Math.sin(pitch);
+      const lids = profile.map(({ x, axis, arch, upper, lower }) => {
+        const seam = axis + arch * (0.13 + pitch * 0.46);
+        const upperOpen = axis + arch * (upper + pitch * 0.55 + yaw * x * 0.25 + 0.13 * focus);
+        const lowerOpen = axis + arch * (lower + pitch * 0.28 + yaw * x * 0.1 - 0.06 * focus);
+        return [mix(upperOpen, seam - 0.004, blink), mix(lowerOpen, seam + 0.004, blink)];
+      });
+      const phase = Math.floor(now / 49) % 97;
 
       for (let row = 0; row < rows; row++) {
         const y = (row + 0.5) / rows * 2 - 1;
-        const shift = blink > 0.4 && row % 7 < 2 ? Math.round(blink * (row % 3 - 1) * 3) : 0;
+        const sphereY = y / globeRadius;
+        const band = noise[phase * 43 + Math.floor(row / 2)];
+        const torn = distortion > 0.14 && band > 0.7;
+        const offset = torn ? Math.round((noise[row + phase * 7] - 0.5) * 105 * distortion) : 0;
+        const split = distortion > 0.12 ? Math.round((2 + 11 * distortion) * (torn ? 1 : 0.6)) : 0;
 
         for (let column = 0; column < columns; column++) {
-          const x = (column + 0.5) / columns * 2 - 1;
+          const { x, arch, sphereX, fold } = profile[column];
           const grain = noise[row * columns + column];
-          const arc = Math.max(0, 1 - (x / 0.94) ** 2) ** 0.85;
-          const lidY = y - 0.14 * x - 0.05 * x * x;
-          const upper = -0.66 * arc * (1 - 0.12 * x) * opening;
-          const lower = 0.56 * arc * (1 + 0.13 * x) * opening;
-          const edge = Math.min(lidY - upper, lower - lidY);
+          const [upper, lower] = lids[column];
+          const edge = Math.min(y - upper, lower - y);
           let light: number;
           let crimson: boolean;
 
-          if (arc > 0 && edge > 0) {
-            const dx = (x - gazeX) * aspect;
-            const dy = lidY - gazeY;
-            const radius = Math.hypot(dx, dy);
-            const lidShade = 0.3 + 0.7 * Math.min(edge * 8, 1);
+          if (arch > 0 && edge > 0) {
+            // Project the iris from the rotating globe so it foreshortens toward the corners.
+            const sphereZ = Math.sqrt(Math.max(0, 1 - sphereX * sphereX - sphereY * sphereY));
+            const depth = sphereX * sinYaw + sphereZ * cosYaw;
+            const irisX = sphereX * cosYaw - sphereZ * sinYaw;
+            const irisY = sphereY * cosPitch - depth * sinPitch;
+            const radius = Math.hypot(irisX, irisY);
+            const lidShade = 0.39 + 0.61 * smooth(edge * 7);
 
-            if (radius < 0.34 + 0.04 * blink) {
-              const reflection = Math.hypot(dx + 0.09, dy + 0.12);
-              light = Math.max(0, 1 - reflection * 9) * 0.85;
-              crimson = false;
-            } else if (radius < 0.69) {
-              const angle = Math.atan2(dy, dx);
-              const fibers = 0.55 * Math.sin(angle * 47 + radius * 9) + 0.45 * Math.sin(angle * 29 - radius * 17);
-              const irisRim = Math.min(1, (0.69 - radius) * 19);
-              light = (0.7 + 0.18 * fibers + 0.13 * grain) * irisRim * lidShade;
-              crimson = fibers > 0.02 || radius < 0.43;
+            if (depth > 0 && radius < 0.52) {
+              const angle = Math.atan2(irisY, irisX);
+              const fibers = 0.51 * Math.sin(angle * 37 + radius * 15)
+                + 0.31 * Math.sin(angle * 61 - radius * 22)
+                + 0.18 * Math.sin(angle * 19 + radius * 39);
+              const collar = 1 - Math.abs(radius - 0.35 - 0.021 * Math.sin(angle * 13)) * 11;
+              const rim = 0.14 + 0.86 * smooth((0.52 - radius) / 0.047);
+              const openIris = smooth((radius - pupil) / 0.019);
+              const innerRed = radius < pupil + 0.045;
+              const reflection = Math.max(0, 1 - Math.hypot(irisX + 0.079 + yaw * 0.16, irisY + 0.082 + pitch * 0.14) * 22);
+              const glint = Math.max(0, 1 - Math.hypot(irisX - 0.091 + yaw * 0.15, irisY - 0.067 + pitch * 0.12) * 31);
+              light = lidShade * Math.max(reflection, glint * 0.68,
+                openIris * rim * (0.76 + 0.15 * fibers + 0.085 * collar + 0.16 * grain));
+              crimson = reflection < 0.1 && glint < 0.1 && (innerRed || fibers > 0.06);
             } else {
-              light = (0.7 + 0.23 * grain - 0.33 * Math.abs(x)) * lidShade;
-              crimson = grain > 0.91 || edge < 0.04;
+              const vein = Math.sin(y * 66 + x * 12 + Math.sin(x * 16) * 2);
+              light = (0.37 + 0.44 * sphereZ + 0.18 * grain) * lidShade;
+              crimson = (vein > 0.84 && Math.abs(x) > 0.52) || edge < 0.035;
             }
           } else {
-            const lidRim = Math.max(0, 1 - Math.abs(edge + 0.035) * 14);
-            const fold = Math.max(0, 1 - Math.abs(edge + 0.20) * 5);
-            light = arc * (0.36 * lidRim + 0.24 * fold * grain + 0.09 * grain);
-            crimson = grain > 0.45 || blink > 0.4;
+            const topLid = y < upper;
+            const distance = -edge;
+            const skin = 0.5 + 0.5 * Math.sin(x * 21 - y * 18 + Math.sin(y * 19) * 0.8);
+            const rim = Math.max(0, 1 - Math.abs(distance - 0.038) * 22);
+            const crease = Math.max(0, 1 - Math.abs(distance - fold) * 10);
+            const socket = Math.max(0, 1 - Math.abs(x) ** 4 - (y * 0.94) ** 4);
+            const cheek = topLid ? 0.19 + 0.15 * x : 0.29 - 0.20 * x;
+            light = socket * (arch * (0.31 * rim + 0.17 * crease) + cheek * skin) * (0.31 + 1.22 * grain);
+            crimson = grain > 0.54 || (crease > 0.56 && !topLid);
           }
 
-          const level = Math.round(clamp(light, 0, 1) * (glyphs.length - 1));
+          const level = Math.round(clamp(light, 0, 1) * 9);
           if (level === 0) continue;
 
-          context.fillStyle = (crimson ? red : bone)[Math.floor(level / 2)];
-          const glyph = level === 6 && grain > 0.76 ? "0" : glyphs[level];
-          context.fillText(glyph, (column + shift) * cellWidth + 1, (row + 0.5) * cellHeight);
+          const glyph = level > 4 && grain > 0.83 ? 10 + Math.floor((grain - 0.83) * 17) : level;
+          const tone = (crimson ? 5 : 0) + Math.floor(level / 2);
+          const left = column * cellWidth + offset;
+          const top = row * cellHeight;
+
+          if (split && level > 2 && (torn || grain > 0.65)) {
+            context.globalAlpha = distortion * 0.77;
+            context.drawImage(atlas, glyph * cellWidth, 10 * cellHeight, cellWidth, cellHeight,
+              left - split, top, cellWidth, cellHeight);
+            context.drawImage(atlas, glyph * cellWidth, 11 * cellHeight, cellWidth, cellHeight,
+              left + split, top, cellWidth, cellHeight);
+            context.globalAlpha = 1;
+          }
+
+          context.drawImage(atlas, glyph * cellWidth, tone * cellHeight, cellWidth, cellHeight,
+            left, top, cellWidth, cellHeight);
         }
       }
     };
 
     function animate(now: number) {
       const elapsed = lastFrame ? now - lastFrame : 16;
-      const ease = 1 - Math.exp(-elapsed / 52);
-      gazeX += (targetX - gazeX) * ease;
-      gazeY += (targetY - gazeY) * ease;
+      const follow = (value: number, target: number, time: number) => (
+        Math.abs(target - value) < 0.001 ? target : mix(value, target, 1 - Math.exp(-elapsed / time))
+      );
+      const travel = Math.hypot(targetYaw - yaw, targetPitch - pitch);
+      const age = now - clickAt;
+      yaw = follow(yaw, targetYaw, 59);
+      pitch = follow(pitch, targetPitch, 59);
+      focus = follow(focus, targetFocus, 105);
 
-      const blinkProgress = clamp((now - clickAt) / blinkDuration, 0, 1);
-      const tracking = Math.abs(targetX - gazeX) + Math.abs(targetY - gazeY) > 0.001;
-      if (!tracking) {
-        gazeX = targetX;
-        gazeY = targetY;
-      }
+      const close = smooth((age - 25) / 92);
+      const reopen = smooth((age - 142) / 188);
+      blink = mix(initialBlink, 1, close) * (1 - reopen);
+      const contraction = smooth(age / 95) * (1 - smooth((age - 238) / 486));
+      const targetPupil = restPupil - 0.05 * focus + 0.032 * travel - 0.106 * contraction;
+      pupil = follow(pupil, targetPupil, targetPupil < pupil ? 44 : 79);
 
-      draw(blinkProgress < 1 ? Math.sin(blinkProgress * Math.PI) ** 1.6 : 0);
+      const clickDistortion = 0.95 * (1 - smooth((age - 67) / 351));
+      const trackingDistortion = clamp((travel - 0.13) * 1.6, 0, 0.68);
+      draw(now, Math.max(clickDistortion, trackingDistortion));
 
-      lastFrame = tracking || blinkProgress < 1 ? now : 0;
+      const moving = yaw !== targetYaw || pitch !== targetPitch || focus !== targetFocus || pupil !== targetPupil;
+      lastFrame = moving || age < 724 ? now : 0;
       frame = lastFrame ? requestAnimationFrame(animate) : 0;
     }
 
     const aim = (event: MouseEvent) => {
       const bounds = canvas.getBoundingClientRect();
-      targetX = clamp((event.clientX - bounds.left) / bounds.width - 0.5, -0.36, 0.36);
-      targetY = clamp((event.clientY - bounds.top) / bounds.height - 0.5, -0.34, 0.34);
+      const x = (event.clientX - bounds.left - bounds.width / 2) / (bounds.width * 0.53);
+      const y = (event.clientY - bounds.top - bounds.height / 2) / (bounds.height * 0.64);
+      targetYaw = clamp(x, -1, 1) * 0.51;
+      targetPitch = clamp(y, -1, 1) * 0.36;
+      targetFocus = 1 - smooth(Math.hypot(x, y));
     };
 
-    draw(0);
+    draw(0, 0);
 
     hero.addEventListener("pointermove", (event) => {
       if (event.pointerType === "touch" || reducedMotion.matches) return;
@@ -147,13 +232,14 @@
 
     hero.addEventListener("pointerleave", () => {
       if (reducedMotion.matches) return;
-      targetX = targetY = 0;
+      targetYaw = targetPitch = targetFocus = 0;
       if (!frame) frame = requestAnimationFrame(animate);
     });
 
     hero.addEventListener("click", (event) => {
       if (reducedMotion.matches || event.detail === 0) return;
       aim(event);
+      initialBlink = blink;
       clickAt = performance.now();
       if (!frame) frame = requestAnimationFrame(animate);
     });
@@ -161,9 +247,10 @@
     reducedMotion.addEventListener("change", () => {
       if (!reducedMotion.matches) return;
       cancelAnimationFrame(frame);
-      frame = lastFrame = gazeX = gazeY = targetX = targetY = 0;
+      frame = lastFrame = yaw = pitch = focus = targetYaw = targetPitch = targetFocus = blink = initialBlink = 0;
+      pupil = restPupil;
       clickAt = -Infinity;
-      draw(0);
+      draw(0, 0);
     });
   }
 </script>
