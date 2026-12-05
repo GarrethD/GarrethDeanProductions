@@ -1,5 +1,15 @@
 type Point = { x: number; y: number };
 type Curve = { root: Point; lower: Point; upper: Point; tip: Point };
+type GrowthFrame = {
+  time: number;
+  target: Point;
+  focus: number;
+  impact: Point;
+  lashAge: number;
+  purgeAge: number;
+  grip: number;
+  releaseAge: number;
+};
 
 const roots = [
   [-.07, .90, .14, .88, .22, .39, .48, .47, 42, .49],
@@ -63,11 +73,11 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
   const columns = width / cellWidth;
   const rows = height / cellHeight;
   const cells = columns * rows;
-  const glyphs = " .:;=+*#%@01X";
+  const glyphs = " .:;=+*#%@01XoO";
   const tones = [
-    "#281720", "#51303d", "#8d4a56", "#c77779", "#edb6aa",
-    "#241b28", "#56424e", "#8d6a71", "#c6a19b", "#f0d7c6",
-    "#39141c", "#721e2a", "#b93438", "#ef6461", "#ffae91",
+    "#341824", "#662c43", "#9c4a60", "#d47e88", "#f1aba8",
+    "#31202c", "#66424e", "#a4717a", "#e5ada7", "#ffe2ce",
+    "#3e1322", "#751c35", "#b53b50", "#eb6877", "#ffa38e",
     "#451515", "#922918", "#eb4c23", "#ff9238", "#ffe4a0",
     "#4e202c", "#933a44", "#c65359", "#f18a7d", "#ffc0a0",
   ];
@@ -101,7 +111,8 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
       column * cellWidth, row * cellHeight, cellWidth, cellHeight);
   };
 
-  function stamp(point: Point, nx: number, ny: number, radius: number, depth: number, ridge: number, heat: number, scar: number, tip: number) {
+  function stamp(point: Point, nx: number, ny: number, radius: number, depth: number,
+    t: number, axialScale: number, ridge: number, near: number, scar: number) {
     const left = Math.max(0, Math.floor((point.x - radius) / cellWidth));
     const right = Math.min(columns - 1, Math.floor((point.x + radius) / cellWidth));
     const top = Math.max(0, Math.floor((point.y - radius) / cellHeight));
@@ -121,18 +132,26 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
         depths[index] = surface;
 
         const cross = dx * nx + dy * ny;
-        const glint = Math.max(0, 1 - Math.abs(cross + .36) * 3);
-        const light = (.19 + .38 * roundness + .24 * glint + .16 * ridge
-          + (texture[index] - .5) * .24 + heat * .19 + tip * .19) * (1 - .63 * scar);
+        const along = t + (dx * ny - dy * nx) * axialScale;
+        const gloss = Math.max(0, 1 - Math.abs(cross + .38 + .13 * ridge) * 3.2);
+        const streak = Math.max(0, 1 - Math.abs(cross + .64 - .12 * ridge) * 14);
+        const grain = texture[index];
+        // The narrow highlight follows the tube, and the ringed underside rolls into shadow.
+        const cup = Math.abs((along * 13 + 1) % 1 - .5) * 3.3;
+        const cupCross = Math.abs(cross - .40 + .16 * ridge) * 3.1;
+        const rim = radius >= 16 && cup * cup + cupCross * cupCross < 1;
+        const pit = rim && cup * cup + cupCross * cupCross < .36;
+        const light = (.12 + .26 * roundness + .31 * gloss + .36 * streak * (.42 + grain * .58)
+          + .18 * ridge + (grain - .5) * .20 + near * .23 + (rim ? .24 : 0)) * (1 - .68 * scar);
         const level = Math.round(clamp(light) * 9);
-        const palette = tip > .47 ? 20 : cross < -.29 ? 5 : heat > .28 || (cross > .28 && ridge > .54) ? 10 : 0;
-        marks[index] = level > 5 && texture[index] > .83 ? 10 + index % 3 : level;
-        shades[index] = palette + Math.floor(level / 2);
+        const palette = gloss > .44 || streak > .5 ? 5 : rim || cross > .33 ? 10 : near > .24 ? 20 : 0;
+        marks[index] = pit ? 2 : rim ? 13 + (level >= 7 ? 1 : 0) : level > 5 && grain > .83 ? 10 + index % 3 : level;
+        shades[index] = palette + (pit ? 0 : Math.floor(level / 2));
       }
     }
   }
 
-  function tube(curve: Curve, reach: number, size: number, depth: number, life: number, strike: number, purgeAge: number, steps: number) {
+  function tube(curve: Curve, reach: number, size: number, depth: number, life: number, near: number, purgeAge: number, steps: number) {
     let point = curve.root;
     for (let step = 1; step <= steps; step++) {
       const t = reach * step / steps;
@@ -140,12 +159,46 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
       const dx = next.x - point.x;
       const dy = next.y - point.y;
       const length = Math.hypot(dx, dy) || 1;
-      const ridge = .5 + .5 * Math.cos(t * 72 + life * .9);
+      const ridge = .5 + .5 * Math.cos(t * 85 + life * .8);
       const scar = scorch(clamp(point.x / width), purgeAge);
-      const near = strike * t ** 2.7;
-      const radius = Math.max(3, size * ((1 - t) ** .68 * (.86 + ridge * .19) + 1.72 * near) * (1 - .66 * scar));
-      stamp(next, -dy / length, dx / length, radius, depth + near * .91 + t * .1, ridge, near, scar, smooth((t - .76) / .21));
+      const swell = near * t ** 3.2;
+      const radius = Math.max(3, size * ((1 - t) ** .66 * (.8 + ridge * .24) + 1.52 * swell) * (1 - .66 * scar));
+      stamp(next, -dy / length, dx / length, radius, depth + swell * .91 + t * .08,
+        t, Math.min(.25, radius * reach / (steps * length)), ridge, swell, scar);
       point = next;
+    }
+  }
+
+  function filament(start: Point, end: Point, sag: number, life: number, purgeAge: number) {
+    const steps = Math.ceil(Math.hypot(end.x - start.x, end.y - start.y) / 3);
+    for (let step = 1; step < steps; step++) {
+      const t = step / steps;
+      const x = mix(start.x, end.x, t);
+      const y = mix(start.y, end.y, t) + 4 * t * (1 - t) * sag;
+      const column = Math.floor(x / cellWidth);
+      const row = Math.floor(y / cellHeight);
+      if (column < 0 || column >= columns || row < 0 || row >= rows) continue;
+      const index = row * columns + column;
+      if (marks[index] || texture[index] < .20 || scorch(x / width, purgeAge) > .3) continue;
+      const glint = Math.sin(t * 18 - life * 2) > .72;
+      marks[index] = glint ? 3 : 1;
+      shades[index] = glint ? 7 : 2;
+    }
+  }
+
+  function spatter(impact: Point, age: number) {
+    const flight = age - .38;
+    if (flight < 0 || flight > .5) return;
+    for (let i = 0; i < 38; i++) {
+      const angle = noise(i + 303) * Math.PI * 2;
+      const spread = noise(i + 390);
+      const radius = 20 + spread * (24 + 360 * flight);
+      const x = Math.floor((impact.x * width + Math.cos(angle) * radius) / cellWidth);
+      const y = Math.floor((impact.y * height + Math.sin(angle) * radius * .70 + flight ** 2 * 106) / cellHeight);
+      if (x < 0 || x >= columns || y < 0 || y >= rows || flight > .19 + spread * .31) continue;
+      const index = y * columns + x;
+      marks[index] = flight < .14 ? 4 + i % 4 : 1 + i % 3;
+      shades[index] = flight < .14 ? 23 + i % 2 : 11 + i % 3;
     }
   }
 
@@ -187,36 +240,53 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
     }
   }
 
-  return (time: number, target: Point, focus: number, impact: Point, lashAge: number, purgeAge: number) => {
+  return ({ time, target, focus, impact, lashAge, purgeAge, grip, releaseAge }: GrowthFrame) => {
     depths.fill(-Infinity);
     marks.fill(0);
 
+    const spring = releaseAge < .8 ? Math.exp(-5.4 * releaseAge) * Math.cos(releaseAge * 16) : 0;
+    const drag = smooth(grip) * (releaseAge === Infinity ? 1 : spring);
+    const threads: { start: Point; end: Point; sag: number }[] = [];
+
     roots.forEach(([rx, ry, lx, ly, ux, uy, tx, ty, size, depth], index) => {
-      const life = time + index * .91;
-      const age = lashAge - index * .015;
       const leading = (index + Math.floor(impact.x * 3)) % 3 === 0;
-      const strike = smooth(age / .16) * (1 - smooth((age - .17) / .56))
-        * (leading ? .84 + .16 * noise(index) : .22 + .27 * noise(index));
+      const age = lashAge - noise(index + 78) * .065 - (leading ? 0 : .065);
+      const weight = leading ? .90 + .10 * noise(index) : .29 + .23 * noise(index);
+      const coil = smooth(age / .24) * (1 - smooth((age - .265) / .12)) * weight;
+      const strike = smooth((age - .265) / .13) * (1 - smooth((age - .42) / .51)) * weight;
+      const overshoot = smooth((age - .35) / .06) * (1 - smooth((age - .41) / .15));
+      const follow = drag * weight * (1 - coil);
+      const near = Math.max(strike, Math.max(0, follow) * .57);
+      const life = time + index * .91 + coil * 1.48 + strike * 2.45;
       const pull = focus * (.47 + .41 * noise(index + 15));
       const spread = (index - (roots.length - 1) / 2) * .034;
       const tipX = mix(tx + .058 * Math.sin(life * 1.14), target.x + spread, pull);
       const tipY = mix(ty + .10 * Math.cos(life * .94), target.y + .085 * Math.sin(index * 2.1), pull);
       const recoil = scorch(clamp(tipX), purgeAge) * .30;
+      const curl = (index % 2 ? 1 : -1) * coil;
+      const queuedX = mix(tipX, rx, coil * .67 + recoil) + (ty - ry) * curl * .16;
+      const queuedY = mix(tipY, ry, coil * .67 + recoil) - (tx - rx) * curl * .20;
+      const hitX = impact.x + spread * .95 + (impact.x - rx) * overshoot * .17;
+      const hitY = impact.y + .089 * Math.sin(index * 2.3) + (impact.y - ry) * overshoot * .20;
+      const tip = {
+        x: mix(mix(queuedX, hitX, strike), target.x + spread * .63, follow) * width,
+        y: mix(mix(queuedY, hitY, strike), target.y + .063 * Math.sin(index * 2.3), follow) * height,
+      };
       const curve: Curve = {
         root: { x: rx * width, y: ry * height },
-        lower: { x: (lx + .024 * Math.sin(life)) * width, y: (ly + .032 * Math.cos(life * .9)) * height },
+        lower: {
+          x: (lx + .024 * Math.sin(life) + curl * .074) * width,
+          y: (ly + .032 * Math.cos(life * .9) - curl * .093) * height,
+        },
         upper: {
-          x: (ux + (target.x - tx) * pull * .45 + .041 * Math.cos(life * .76)) * width,
-          y: (uy + (target.y - ty) * pull * .42 + .08 * Math.sin(life * 1.04)) * height,
+          x: mix((ux + (target.x - tx) * pull * .45 + .041 * Math.cos(life * .76) - curl * .14) * width, tip.x, near * .58),
+          y: mix((uy + (target.y - ty) * pull * .42 + .08 * Math.sin(life * 1.04) + curl * .13) * height, tip.y, near * .58),
         },
-        tip: {
-          x: mix(mix(tipX, rx, recoil), impact.x + spread * 1.58, strike) * width,
-          y: mix(mix(tipY, ry, recoil), impact.y + .17 * Math.sin(index * 2.3), strike) * height,
-        },
+        tip,
       };
       const grow = smooth((time - index * .105) / 1.70);
-      const reach = clamp(.28 + grow * (.69 + .03 * Math.sin(life * .83)) + strike * .18);
-      tube(curve, reach, size, depth, life, strike, purgeAge, 84);
+      const reach = clamp(.28 + grow * (.69 + .03 * Math.sin(life * .83)) + near * .70 - coil * .14);
+      tube(curve, reach, size * (1 + coil * .23), depth, life, near, purgeAge, 84);
 
       for (let branch = 0; branch < 2; branch++) {
         const joint = .32 + branch * .27 + .055 * noise(index + branch * 12);
@@ -224,26 +294,40 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
         const start = bend(curve, joint, life);
         const next = bend(curve, joint + .025, life);
         const heading = Math.atan2(next.y - start.y, next.x - start.x) + (branch ? 1.03 : -1.05);
-        const length = (56 + 70 * noise(index * 2 + branch)) * (1 + .26 * strike);
-        const curl = .43 * Math.sin(life + branch * 2);
+        const length = (56 + 70 * noise(index * 2 + branch)) * (1 + .44 * near - .37 * coil);
+        const curl = .58 * Math.sin(life + branch * 2) + coil * .73;
         const branchCurve: Curve = {
           root: start,
           lower: { x: start.x + Math.cos(heading) * length * .35, y: start.y + Math.sin(heading) * length * .35 },
           upper: { x: start.x + Math.cos(heading + curl) * length * .86, y: start.y + Math.sin(heading + curl) * length * .86 },
           tip: { x: start.x + Math.cos(heading + curl + .38) * length, y: start.y + Math.sin(heading + curl + .38) * length },
         };
-        tube(branchCurve, smooth((reach - joint) * 2.7), size * .29, depth - .025, life, strike * .30, purgeAge, 26);
+        const branchReach = smooth((reach - joint) * 2.7);
+        tube(branchCurve, branchReach, size * .29, depth - .025, life, near * .32, purgeAge, 26);
+        if (branch === 0 && branchReach > .4) {
+          threads.push({ start: bend(branchCurve, branchReach * .8, life),
+            end: bend(curve, reach * .88, life), sag: 17 + 10 * Math.sin(life * .7) - 13 * near });
+        }
       }
     });
+    for (const { start, end, sag } of threads) filament(start, end, sag, time, purgeAge);
+    spatter(impact, lashAge);
     flame(purgeAge);
 
+    const pulse = smooth((lashAge - .37) / .055) * (1 - smooth((lashAge - .43) / .17));
+    const hitColumn = impact.x * columns;
+    const hitRow = impact.y * rows;
     context.clearRect(0, 0, width, height);
     for (let index = 0; index < cells; index++) {
       const glyph = marks[index];
       const column = index % columns;
       const row = Math.floor(index / columns);
       if (glyph) {
-        drawMark(glyph, shades[index], column, row);
+        const warp = pulse * (1 - Math.abs(column - hitColumn) / 34) * (1 - Math.abs(row - hitRow) / 18);
+        const tear = pulse > 0 && Math.abs(row - hitRow) < 18 && Math.abs(column - hitColumn) < 34 && row % 5 < 2;
+        const offset = tear ? warp * (row % 2 ? 2 : -2) : 0;
+        if (Math.abs(offset) > .42 && glyph > 3) drawMark(glyph, 11, column - offset * .42, row);
+        drawMark(glyph, shades[index], column + offset, row);
       } else if (texture[index] > .985) {
         context.globalAlpha = .45;
         drawMark(1, texture[index] > .996 ? 11 : 2, column, row);

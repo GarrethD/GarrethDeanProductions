@@ -30,11 +30,13 @@ const { poster } = Astro.props;
     width: 100%;
     padding: 0;
     border: 0;
-    background: radial-gradient(ellipse at 50% 49%, #28121b, #120b11 53%, #08070a 84%);
+    background: radial-gradient(ellipse at 50% 52%, #30151c, #150c14 51%, #08070a 86%);
     color: inherit;
     cursor: crosshair;
+    user-select: none;
   }
 
+  .augment-growth__stage.is-held { cursor: grabbing; }
   .augment-growth__stage:focus-visible { outline-offset: -3px; }
   .augment-growth__stage:disabled { cursor: auto; }
   canvas { display: block; width: 100%; height: auto; }
@@ -78,10 +80,13 @@ const { poster } = Astro.props;
     const impact = { ...center };
     let focus = 0;
     let tracking = false;
+    let pointer: number | null = null;
     let finger: Touch | null = null;
     let visible = false;
     let time = 0;
     let lashAt = -Infinity;
+    let releaseAt = -Infinity;
+    let releaseStrength = 0;
     let purgeAt = -Infinity;
     let frame = 0;
     let lastFrame = 0;
@@ -93,19 +98,40 @@ const { poster } = Astro.props;
       target.y = clamp((clientY - bounds.top) / bounds.height);
     };
 
+    const canLash = () => !motion.matches && time - purgeAt >= 2.1;
+
+    const lash = () => {
+      Object.assign(impact, target);
+      lashAt = time;
+      releaseAt = -Infinity;
+      releaseStrength = 0;
+    };
+
+    const held = () => pointer !== null || finger !== null;
+    const holdStrength = () => clamp((time - lashAt - .34) / .24);
+
+    const release = () => {
+      if (!held()) return;
+      releaseStrength = holdStrength();
+      releaseAt = time;
+      pointer = finger = null;
+      stage.classList.remove("is-held");
+    };
+
     const animate = (now: number) => {
       if (finger) aim(finger);
       const elapsed = lastFrame ? Math.min(70, now - lastFrame) : 16;
-      const ease = 1 - Math.exp(-elapsed / (finger ? 57 : 88));
+      const ease = 1 - Math.exp(-elapsed / (held() ? 42 : 88));
       position.x += (target.x - position.x) * ease;
       position.y += (target.y - position.y) * ease;
-      focus += ((finger || tracking ? 1 : 0) - focus) * ease;
+      focus += ((held() || tracking ? 1 : 0) - focus) * ease;
       time += elapsed / 1000;
       lastFrame = now;
 
       if (now - lastPaint >= 29) {
         const purgeAge = time - purgeAt;
-        paint(time, position, focus, impact, time - lashAt, purgeAge);
+        paint({ time, target: position, focus, impact, lashAge: time - lashAt, purgeAge,
+          grip: held() ? holdStrength() : releaseStrength, releaseAge: time - releaseAt });
         if (purgeAge >= 2.1 && purge.hasAttribute("aria-busy")) {
           purge.removeAttribute("aria-busy");
           purge.textContent = "Purge contamination";
@@ -119,43 +145,79 @@ const { poster } = Astro.props;
       if (!visible || document.hidden || motion.matches) {
         cancelAnimationFrame(frame);
         frame = lastFrame = 0;
-        if (document.hidden || motion.matches) finger = null;
+        release();
+        tracking = false;
       } else if (!frame) {
         lastPaint = -Infinity;
         frame = requestAnimationFrame(animate);
       }
     };
 
-    const trackFinger = (event: TouchEvent) => {
-      if (!motion.matches && event.touches.length === 1) finger = event.touches.item(0);
-    };
-
-    const releaseFinger = (event: TouchEvent) => {
-      if (!finger || Array.from(event.touches).some(({ identifier }) => identifier === finger?.identifier)) return;
-      finger = null;
-    };
-
+    stage.addEventListener("pointerdown", (event) => {
+      if (!canLash() || held() || event.pointerType === "touch" || event.button !== 0) return;
+      aim(event);
+      lash();
+      pointer = event.pointerId;
+      stage.classList.add("is-held");
+    });
     stage.addEventListener("pointermove", (event) => {
-      if (motion.matches || event.pointerType === "touch" || finger) return;
+      if (motion.matches || event.pointerType === "touch" || held()) return;
       tracking = true;
       aim(event);
     }, { passive: true });
+    window.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== pointer) return;
+      if (!(event.buttons & 1)) release();
+      aim(event);
+    }, { passive: true });
+    window.addEventListener("pointerup", (event) => {
+      if (event.pointerId === pointer) release();
+    });
+    window.addEventListener("pointercancel", (event) => {
+      if (event.pointerId === pointer) release();
+    });
+    window.addEventListener("blur", () => {
+      release();
+      tracking = false;
+    });
     stage.addEventListener("pointerleave", (event) => {
       if (event.pointerType !== "touch") tracking = false;
     });
-    stage.addEventListener("touchstart", trackFinger, { passive: true });
-    stage.addEventListener("touchmove", trackFinger, { passive: true });
+    stage.addEventListener("touchstart", (event) => {
+      if (event.touches.length > 1 && finger) release();
+      if (!canLash() || held() || event.touches.length !== 1) return;
+      const touch = event.changedTouches.item(0);
+      if (!touch) return;
+      tracking = false;
+      aim(touch);
+      lash();
+      finger = touch;
+      stage.classList.add("is-held");
+    }, { passive: true });
+    stage.addEventListener("touchmove", (event) => {
+      if (!finger) return;
+      if (event.touches.length !== 1) {
+        release();
+        return;
+      }
+      if (event.cancelable && holdStrength() > 0) event.preventDefault();
+      finger = event.touches.item(0);
+    }, { passive: false });
+    const releaseFinger = (event: TouchEvent) => {
+      if (finger && Array.from(event.changedTouches).some(({ identifier }) => identifier === finger?.identifier)) release();
+    };
     stage.addEventListener("touchend", releaseFinger, { passive: true });
     stage.addEventListener("touchcancel", releaseFinger, { passive: true });
     stage.addEventListener("click", (event) => {
-      if (motion.matches || time - purgeAt < 2.1) return;
-      if (event.detail > 0) aim(event);
-      Object.assign(impact, target);
-      lashAt = time;
+      if (event.detail !== 0 || !canLash() || held()) return;
+      Object.assign(target, center);
+      lash();
     });
     purge.addEventListener("click", () => {
-      if (motion.matches || time - purgeAt < 2.1) return;
+      if (!canLash()) return;
+      release();
       lashAt = -Infinity;
+      releaseStrength = 0;
       purgeAt = time;
       purge.setAttribute("aria-busy", "true");
       purge.textContent = "Purging…";
@@ -165,13 +227,16 @@ const { poster } = Astro.props;
       stage.disabled = motion.matches;
       purge.hidden = motion.matches;
       if (motion.matches) {
+        release();
         lashAt = purgeAt = -Infinity;
+        releaseStrength = 0;
         tracking = false;
         focus = 0;
         purge.removeAttribute("aria-busy");
         purge.textContent = "Purge contamination";
       }
-      paint(motion.matches ? 3 : time, position, focus, impact, Infinity, Infinity);
+      paint({ time: motion.matches ? 3 : time, target: position, focus, impact, lashAge: Infinity,
+        purgeAge: Infinity, grip: 0, releaseAge: Infinity });
       syncPlayback();
     };
 
