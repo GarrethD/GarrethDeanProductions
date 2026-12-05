@@ -63,7 +63,7 @@ const { poster } = Astro.props;
 </style>
 
 <script>
-  import { createGrowthRenderer } from "./augment-growth";
+  import { createGrowthRenderer, purgeDuration, purgeRegrowthStart } from "./augment-growth";
 
   const figure = document.querySelector<HTMLElement>(".augment-growth");
   const stage = figure?.querySelector<HTMLButtonElement>(".augment-growth__stage");
@@ -98,7 +98,7 @@ const { poster } = Astro.props;
       target.y = clamp((clientY - bounds.top) / bounds.height);
     };
 
-    const canLash = () => !motion.matches && time - purgeAt >= 2.1;
+    const canLash = () => !motion.matches && time - purgeAt >= purgeDuration;
 
     const lash = () => {
       Object.assign(impact, target);
@@ -132,9 +132,13 @@ const { poster } = Astro.props;
         const purgeAge = time - purgeAt;
         paint({ time, target: position, focus, impact, lashAge: time - lashAt, purgeAge,
           grip: held() ? holdStrength() : releaseStrength, releaseAge: time - releaseAt });
-        if (purgeAge >= 2.1 && purge.hasAttribute("aria-busy")) {
-          purge.removeAttribute("aria-busy");
-          purge.textContent = "Purge contamination";
+        if (purge.hasAttribute("aria-busy")) {
+          if (purgeAge >= purgeDuration) {
+            purge.removeAttribute("aria-busy");
+            purge.textContent = "Purge contamination";
+          } else if (purgeAge >= purgeRegrowthStart && purge.textContent !== "Regrowing…") {
+            purge.textContent = "Regrowing…";
+          }
         }
         lastPaint = now;
       }

@@ -25,6 +25,20 @@ const roots = [
   [.35, 1.10, .42, .62, .68, .87, .70, .43, 26, .24],
 ];
 
+const purgeFireEnd = 1.8;
+export const purgeRegrowthStart = 2.2;
+const regrowthDuration = 1.45;
+const regrowthStagger = .085;
+export const purgeDuration = purgeRegrowthStart + regrowthDuration + (roots.length - 1) * regrowthStagger;
+
+const cracks = [
+  [[0, 0], [-13, -7], [-28, -10], [-42, -27], [-68, -33]],
+  [[0, 0], [9, -15], [25, -23], [33, -47]],
+  [[0, 0], [8, 15], [27, 24], [35, 40], [58, 52]],
+  [[-28, -10], [-43, 2], [-64, 5]],
+  [[27, 24], [48, 16], [67, 25]],
+];
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => {
   const x = clamp(value);
@@ -73,7 +87,11 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
   const columns = width / cellWidth;
   const rows = height / cellHeight;
   const cells = columns * rows;
-  const glyphs = " .:;=+*#%@01XoO";
+  const glyphs = " .:;=+*#%@01XoO/\\-|";
+  const slash = glyphs.indexOf("/");
+  const backslash = glyphs.indexOf("\\");
+  const horizontal = glyphs.indexOf("-");
+  const vertical = glyphs.indexOf("|");
   const tones = [
     "#341824", "#662c43", "#9c4a60", "#d47e88", "#f1aba8",
     "#31202c", "#66424e", "#a4717a", "#e5ada7", "#ffe2ce",
@@ -202,9 +220,40 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
     }
   }
 
-  function flame(purgeAge: number) {
-    if (purgeAge < 0 || purgeAge >= 2.05) return;
+  const crackGlass = (impact: Point, age: number) => {
+    const elapsed = age - .42;
+    if (elapsed < 0 || elapsed >= 1.03) return;
+    const angle = (noise(Math.round(impact.x * columns + impact.y * rows * columns)) - .5) * 1.15;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const opacity = .72 * smooth(elapsed / .085) * (1 - smooth((elapsed - .32) / .71));
 
+    cracks.forEach((path, index) => {
+      const progress = smooth((elapsed - (index < 3 ? 0 : .11)) / .22) * (path.length - 1);
+      context.globalAlpha = index < 3 ? opacity : opacity * .58;
+      let previousCell = -1;
+      for (let i = 0; i < progress; i++) {
+        const [x, y] = path[i];
+        const [nextX, nextY] = path[i + 1];
+        const dx = (nextX - x) * cos - (nextY - y) * sin;
+        const dy = (nextX - x) * sin + (nextY - y) * cos;
+        const glyph = Math.abs(dx) > Math.abs(dy) * 2 ? horizontal
+          : Math.abs(dy) > Math.abs(dx) * 2 ? vertical : dx * dy > 0 ? backslash : slash;
+        const steps = Math.ceil(Math.hypot(dx, dy) / 3);
+        for (let step = 0; step <= steps * Math.min(1, progress - i); step++) {
+          const column = Math.floor((impact.x * width + x * cos - y * sin + dx * step / steps) / cellWidth);
+          const row = Math.floor((impact.y * height + x * sin + y * cos + dy * step / steps) / cellHeight);
+          const cell = row * columns + column;
+          if (column < 0 || column >= columns || row < 0 || row >= rows || cell === previousCell) continue;
+          drawMark(glyph, index < 3 ? 8 : 7, column, row);
+          previousCell = cell;
+        }
+      }
+    });
+    context.globalAlpha = 1;
+  };
+
+  function flame(purgeAge: number) {
     const front = -.12 + purgeAge * 1.19;
     const time = purgeAge * 11;
     for (let row = 0; row < rows; row++) {
@@ -213,8 +262,9 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
       for (let column = 0; column < columns; column++) {
         const x = column / columns;
         const trail = front - x + wave;
-        if (trail < -.025 || trail > .55) continue;
         const index = row * columns + column;
+        if (trail > .12 + texture[index] * .10) marks[index] = 0;
+        if (trail < -.025 || trail > .55) continue;
         const turbulence = .21 * Math.sin(x * 49 + y * 18 - time)
           + .14 * Math.sin(x * 99 - y * 23 + time * 1.35);
         const crest = Math.min(smooth((trail + .025) / .10), 1 - smooth((trail - .13) / .42));
@@ -241,6 +291,11 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
   }
 
   return ({ time, target, focus, impact, lashAge, purgeAge, grip, releaseAge }: GrowthFrame) => {
+    context.clearRect(0, 0, width, height);
+    if (purgeAge >= purgeFireEnd && purgeAge < purgeRegrowthStart) return;
+
+    const burning = purgeAge >= 0 && purgeAge < purgeFireEnd;
+    const regrowthAge = purgeAge < purgeRegrowthStart ? Infinity : purgeAge - purgeRegrowthStart;
     depths.fill(-Infinity);
     marks.fill(0);
 
@@ -249,6 +304,8 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
     const threads: { start: Point; end: Point; sag: number }[] = [];
 
     roots.forEach(([rx, ry, lx, ly, ux, uy, tx, ty, size, depth], index) => {
+      const regrowth = smooth((regrowthAge - index * regrowthStagger) / regrowthDuration);
+      if (regrowth === 0) return;
       const leading = (index + Math.floor(impact.x * 3)) % 3 === 0;
       const age = lashAge - noise(index + 78) * .065 - (leading ? 0 : .065);
       const weight = leading ? .90 + .10 * noise(index) : .29 + .23 * noise(index);
@@ -285,8 +342,8 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
         tip,
       };
       const grow = smooth((time - index * .105) / 1.70);
-      const reach = clamp(.28 + grow * (.69 + .03 * Math.sin(life * .83)) + near * .70 - coil * .14);
-      tube(curve, reach, size * (1 + coil * .23), depth, life, near, purgeAge, 84);
+      const reach = regrowth * clamp(.28 + grow * (.69 + .03 * Math.sin(life * .83)) + near * .70 - coil * .14);
+      tube(curve, reach, size * (1 + coil * .23) * mix(.45, 1, regrowth), depth, life, near, purgeAge, 84);
 
       for (let branch = 0; branch < 2; branch++) {
         const joint = .32 + branch * .27 + .055 * noise(index + branch * 12);
@@ -312,12 +369,12 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
     });
     for (const { start, end, sag } of threads) filament(start, end, sag, time, purgeAge);
     spatter(impact, lashAge);
-    flame(purgeAge);
+    if (burning) flame(purgeAge);
 
     const pulse = smooth((lashAge - .37) / .055) * (1 - smooth((lashAge - .43) / .17));
     const hitColumn = impact.x * columns;
     const hitRow = impact.y * rows;
-    context.clearRect(0, 0, width, height);
+    const grainOpacity = burning ? 0 : .45 * smooth(regrowthAge / regrowthDuration);
     for (let index = 0; index < cells; index++) {
       const glyph = marks[index];
       const column = index % columns;
@@ -328,11 +385,12 @@ export function createGrowthRenderer(canvas: HTMLCanvasElement) {
         const offset = tear ? warp * (row % 2 ? 2 : -2) : 0;
         if (Math.abs(offset) > .42 && glyph > 3) drawMark(glyph, 11, column - offset * .42, row);
         drawMark(glyph, shades[index], column + offset, row);
-      } else if (texture[index] > .985) {
-        context.globalAlpha = .45;
+      } else if (grainOpacity > 0 && texture[index] > .985) {
+        context.globalAlpha = grainOpacity;
         drawMark(1, texture[index] > .996 ? 11 : 2, column, row);
         context.globalAlpha = 1;
       }
     }
+    crackGlass(impact, lashAge);
   };
 }
