@@ -6,6 +6,7 @@ import SignalEye from "./SignalEye.astro";
   <header class="surveillance-feed__label eyebrow">
     <span class="status-dot" aria-hidden="true"></span>Surveillance feed
   </header>
+  <p class="surveillance-feed__relay" data-relay-result hidden></p>
   <div class="surveillance-feed__screen">
     <SignalEye />
     <div class="surveillance-feed__briefing" id="cloaked-briefing" hidden>
@@ -28,6 +29,12 @@ import SignalEye from "./SignalEye.astro";
   }
 
   .surveillance-feed__label { padding: 12px 16px; }
+  .surveillance-feed__relay {
+    margin: 0;
+    padding: 0 16px 12px;
+    color: var(--text);
+    font-size: .9rem;
+  }
 
   .surveillance-feed__screen {
     position: relative;
@@ -74,13 +81,26 @@ import SignalEye from "./SignalEye.astro";
   const feed = document.querySelector(".surveillance-feed");
   const button = feed?.querySelector<HTMLButtonElement>("button[aria-controls='cloaked-briefing']");
   const briefing = feed?.querySelector<HTMLElement>("#cloaked-briefing");
+  const result = feed?.querySelector<HTMLElement>("[data-relay-result]");
 
-  if (feed && button && briefing) {
-    button.addEventListener("click", () => {
-      const open = feed.classList.toggle("is-open");
+  if (feed && button && briefing && result) {
+    const showBriefing = (open: boolean) => {
+      feed.classList.toggle("is-open", open);
       briefing.hidden = !open;
       button.setAttribute("aria-expanded", String(open));
       button.textContent = open ? "Close briefing" : "Scan the feed";
-    });
+    };
+
+    const relay = new URLSearchParams(window.location.search).get("relay");
+    if (relay === "e9") {
+      result.textContent = "Relay E9 verified. Field briefing decoded.";
+      result.hidden = false;
+      showBriefing(true);
+    } else if (relay === "a7" || relay === "c4") {
+      result.textContent = "Decoy relay. Scan the live feed to recover the field briefing.";
+      result.hidden = false;
+    }
+
+    button.addEventListener("click", () => showBriefing(briefing.hasAttribute("hidden")));
   }
 </script>
