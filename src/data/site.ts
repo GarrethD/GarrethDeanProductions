@@ -5,10 +5,12 @@ export const navItems = [
   { href: "/company", label: "About" },
 ];
 
-export const featuredGames = [
+export const games = [
   {
+    id: "cloaked-protocol",
     title: "Cloaked Protocol",
-    tag: "Cloaked Protocol",
+    genre: "Stealth action thriller",
+    featuredOnHome: true,
     status: "In Development",
     platforms: "PC / Steam",
     summary:
@@ -18,16 +20,18 @@ export const featuredGames = [
     video: "/assets/videos/fog.webm",
     primaryCta: {
       href: "https://store.steampowered.com/app/2738700/Cloaked_Protocol_Stealth_Action_Thriller/",
-      label: "Wishlist Now",
+      label: "Wishlist on Steam",
     },
     secondaryCta: {
       href: "/newsletter",
-      label: "Get Updates",
+      label: "Get updates",
     },
   },
   {
+    id: "augment-protocol",
     title: "Augment Protocol",
-    tag: "Augment Protocol",
+    genre: "Third-person action",
+    featuredOnHome: true,
     status: "In Development",
     platforms: "PC / Steam",
     summary:
@@ -37,11 +41,13 @@ export const featuredGames = [
     video: "/assets/videos/hellsmoke.webm",
     primaryCta: {
       href: "https://store.steampowered.com/app/4231220/Augment_Protocol/",
-      label: "Wishlist Now",
+      label: "Wishlist on Steam",
     },
     secondaryCta: {
       href: "/newsletter",
-      label: "Get Updates",
+      label: "Get updates",
     },
   },
 ];
+
+export const featuredGames = games.filter((game) => game.featuredOnHome);

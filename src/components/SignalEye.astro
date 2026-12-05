@@ -3,31 +3,20 @@
 <style>
   .signal-eye {
     position: absolute;
-    top: clamp(85px, 21%, 205px);
-    right: max(var(--gutter), calc((100vw - var(--max)) / 2));
-    width: min(45vw, 608px);
-    height: auto;
-    background: radial-gradient(ellipse at center, #090506 14%, #090506e6 44%, transparent 73%);
+    inset: 5% 10%;
+    width: 80%;
+    height: 90%;
+    object-fit: contain;
     pointer-events: none;
-  }
-
-  @media (max-width: 760px) {
-    .signal-eye {
-      position: relative;
-      inset: auto;
-      place-self: center;
-      width: min(100%, 470px);
-      margin-bottom: 24px;
-    }
   }
 </style>
 
 <script>
   const canvas = document.querySelector<HTMLCanvasElement>(".signal-eye");
   const context = canvas?.getContext("2d");
-  const hero = canvas?.closest<HTMLElement>(".home-hero");
+  const feed = canvas?.closest<HTMLElement>(".surveillance-feed");
 
-  if (canvas && context && hero) {
+  if (canvas && context && feed) {
     const { width, height } = canvas;
     const cellWidth = 5;
     const cellHeight = 7;
@@ -253,8 +242,9 @@
 
     const aim = ({ clientX, clientY }: Pick<MouseEvent, "clientX" | "clientY">) => {
       const bounds = canvas.getBoundingClientRect();
-      const x = (clientX - bounds.left - bounds.width / 2) / (bounds.width * 0.53);
-      const y = (clientY - bounds.top - bounds.height / 2) / (bounds.height * 0.64);
+      const scale = Math.min(bounds.width / width, bounds.height / height);
+      const x = (clientX - bounds.left - bounds.width / 2) / (scale * width * 0.53);
+      const y = (clientY - bounds.top - bounds.height / 2) / (scale * height * 0.64);
       targetYaw = clamp(x, -1, 1) * 0.51;
       targetPitch = clamp(y, -1, 1) * 0.36;
       targetFocus = 1 - smooth(Math.hypot(x, y));
@@ -279,13 +269,13 @@
 
     draw(0, 0);
 
-    hero.addEventListener("pointermove", (event) => {
+    feed.addEventListener("pointermove", (event) => {
       if (event.pointerType === "touch" || finger || reducedMotion.matches) return;
       lastInputAt = performance.now();
       aim(event);
     }, { passive: true });
 
-    hero.addEventListener("pointerleave", (event) => {
+    feed.addEventListener("pointerleave", (event) => {
       if (event.pointerType === "touch" || finger || reducedMotion.matches) return;
       lastInputAt = performance.now();
       targetYaw = targetPitch = targetFocus = 0;
@@ -311,7 +301,7 @@
     document.addEventListener("touchend", releaseFinger, { passive: true });
     document.addEventListener("touchcancel", releaseFinger, { passive: true });
 
-    hero.addEventListener("click", (event) => {
+    feed.addEventListener("click", (event) => {
       if (reducedMotion.matches || event.detail === 0) return;
       aim(event);
       initialBlink = blink;

@@ -1,0 +1,86 @@
+---
+import SignalEye from "./SignalEye.astro";
+---
+
+<section class="surveillance-feed" aria-label="Cloaked Protocol surveillance feed">
+  <header class="surveillance-feed__label eyebrow">
+    <span class="status-dot" aria-hidden="true"></span>Surveillance feed
+  </header>
+  <div class="surveillance-feed__screen">
+    <SignalEye />
+    <div class="surveillance-feed__briefing" id="cloaked-briefing" hidden>
+      <h3>Field briefing</h3>
+      <p>Jack’s assignment is to get inside NeuraCorp and investigate its illegal experiments. With analog surveillance and secrets kept on physical media, finding a way in is only the first step.</p>
+    </div>
+  </div>
+  <div class="surveillance-feed__controls">
+    <button class="button button--ghost" type="button" aria-expanded="false" aria-controls="cloaked-briefing">
+      Scan the feed
+    </button>
+  </div>
+</section>
+
+<style>
+  .surveillance-feed {
+    border: 1px solid var(--line-bright);
+    background: #110f12;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .surveillance-feed__label { padding: 12px 16px; }
+
+  .surveillance-feed__screen {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    width: 100%;
+    min-height: clamp(210px, 19vw, 290px);
+    border-block: 1px solid var(--line);
+    background: radial-gradient(ellipse at center, #261116, #0d090b 62%, #070607);
+  }
+
+  .surveillance-feed__screen :global(.signal-eye) { z-index: -1; opacity: .8; transition: opacity .24s ease; }
+  .surveillance-feed.is-open .surveillance-feed__screen :global(.signal-eye) { opacity: .12; }
+  .surveillance-feed__briefing { width: min(100%, 56ch); padding: 18px 22px; }
+  .surveillance-feed__briefing h3 { margin: 0 0 8px; font: 700 1.9rem/1.05 var(--font-display); }
+  .surveillance-feed__briefing p { margin: 0; line-height: 1.45; color: #d3cbcb; }
+
+  .surveillance-feed__controls { display: flex; justify-content: end; padding: 8px; }
+  .surveillance-feed__controls .button { min-height: 44px; padding-inline: 14px; font-size: .78rem; }
+
+  .surveillance-feed.is-open .surveillance-feed__screen::after {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 22%;
+    pointer-events: none;
+    content: "";
+    background: linear-gradient(0deg, #e33b2e5e, #e33b2e00);
+    animation: feed-sweep .46s ease-out both;
+  }
+
+  @keyframes feed-sweep {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(460%); opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .surveillance-feed.is-open .surveillance-feed__screen::after { display: none; }
+  }
+</style>
+
+<script>
+  const feed = document.querySelector(".surveillance-feed");
+  const button = feed?.querySelector<HTMLButtonElement>("button[aria-controls='cloaked-briefing']");
+  const briefing = feed?.querySelector<HTMLElement>("#cloaked-briefing");
+
+  if (feed && button && briefing) {
+    button.addEventListener("click", () => {
+      const open = feed.classList.toggle("is-open");
+      briefing.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      button.textContent = open ? "Close briefing" : "Scan the feed";
+    });
+  }
+</script>
