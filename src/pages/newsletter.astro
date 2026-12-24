@@ -2,9 +2,15 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const captchaSource = "https://www.recaptcha.net/recaptcha/";
+Astro.csp?.insertScriptResource("https://eomail5.com");
+Astro.csp?.insertScriptResource("https://www.google.com");
+Astro.csp?.insertScriptResource("https://www.gstatic.com");
 Astro.csp?.insertScriptResource(captchaSource);
-Astro.csp?.insertDirective(`frame-src ${captchaSource}`);
-Astro.csp?.insertDirective(`connect-src ${captchaSource}`);
+Astro.csp?.insertStyleResource("'unsafe-inline'");
+Astro.csp?.insertDirective(`connect-src https://eomail5.com https://www.google.com ${captchaSource}`);
+Astro.csp?.insertDirective("form-action https://eomail5.com");
+Astro.csp?.insertDirective(`frame-src https://www.google.com ${captchaSource}`);
+Astro.csp?.insertDirective("img-src https://www.google.com https://www.gstatic.com");
 ---
 
 <BaseLayout
