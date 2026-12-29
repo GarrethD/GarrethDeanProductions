@@ -545,11 +545,6 @@ function draw(t, cam) {
     { pelvis, torso, skull, sides, A, b } = pose,
     view = sin(cam.angle);
   const proj = ([x, y, z]) => {
-    if (cam.shadow) {
-      x += y * 1.52 * view;
-      z -= y * cam.long;
-      y = 0;
-    }
     let d = z - cam.z,
       f = cam.scale / (1 + (d * cos(cam.angle) - x * view) / cam.distance);
     return [
@@ -572,11 +567,8 @@ function draw(t, cam) {
       ),
     );
   }
-  let result = "",
-    joints = [];
-  for (let { s, hip, leg, knee, shoulder, elbow, hand } of sides) {
-    let toe = leg.ground(9.6),
-      heel = leg.ground(-3.35);
+  let result = "";
+  for (let { hip, leg, knee, shoulder, elbow, hand } of sides) {
     let shoePTS = [
       [-3.35, 0],
       [-3.35, 3.8],
@@ -608,11 +600,10 @@ function draw(t, cam) {
       rig(knee, leg.ankle, 24, lower, 1) +
       boot;
     result += rig(shoulder, elbow, 17, armA) + rig(elbow, hand, 14, armB);
-    joints.push({ toe: proj(toe), heel: proj(heel), top: proj(leg.ankle), s });
   }
   result += coatForm(pose, proj);
   result += headForm(t, pose, proj);
-  return { result, joints, proj };
+  return result;
 }
 
 // Swing from the side to a rear view as the door resolves into the logo.
@@ -641,9 +632,40 @@ const camera = (t) => {
     angle: ang,
   };
 };
+
+// Keep one opaque shadow anchored to the ground beneath the walker. The wide end
+// sweeps behind the walker, then comes to rest on the mark's baseline.
+function shadowPath(t, cam, mx, my, size) {
+  const side = sin(cam.angle),
+    rear = cos(cam.angle),
+    scale = cam.scale,
+    ground = cam.h + cam.height * scale,
+    lock = ramp(t, 87, 130);
+  const x = cam.x + scale * 2 * side,
+    inset = lerp(scale * (1.55 + 0.4 * side), 1.6 * size, lock),
+    reach = lerp(149, 91, ramp(t, 24, 76)),
+    tailX = cam.x - scale * side * reach,
+    tailY = ground + scale * (5 * side + 46 * rear);
+  function edge(s) {
+    return [
+      [
+        lerp(x + s * scale * (15 * side + 6 * rear), mx + s * 4.3 * size, lock),
+        ground - inset + s * scale * 1.5 * side,
+      ],
+      [
+        lerp(tailX + s * scale * 24 * rear, mx + s * 14 * size, lock),
+        lerp(tailY + s * scale * 6 * side, my + 26 * size, lock),
+      ],
+    ];
+  }
+  const [left, farLeft] = edge(-1),
+    [right, farRight] = edge(1);
+  return poly([left, right, farRight, farLeft]);
+}
+
 function act(t) {
-  let cam = camera(t),
-    { result, joints, proj } = draw(t, cam);
+  const cam = camera(t),
+    result = draw(t, cam);
   let settle = ease(t, 123, 136),
     fade = ease(t, 0, 10) * (1 - ease(t, 207, 224));
   let a = ramp(t, 17, 134);
@@ -656,46 +678,6 @@ function act(t) {
     size,
     shape(ease(t, 97, 128), ease(t, 111, 143)),
   );
-  let floor = "",
-    slabs = "";
-  const shadow = ease(t, 68, 109);
-  for (let { heel, toe, top, s } of joints) {
-    let alpha = ease(
-      Math.min(
-        cam.height - (heel[1] - cam.h) / heel[2],
-        cam.height - (toe[1] - cam.h) / toe[2],
-      ),
-      0,
-      8,
-    );
-    let fy = cam.h + top[2] * cam.height;
-    let midx = (toe[0] + heel[0]) * 0.5;
-    let contactX = lerp(heel[0], toe[0], ease(heel[1] - toe[1], -7, 7));
-    floor += op(
-      (1 - alpha) * 0.45,
-      '<ellipse cx="' +
-        contactX +
-        '" cy="' +
-        fy +
-        '" rx="' +
-        top[2] * 6.4 +
-        '" ry="' +
-        top[2] * 0.94 +
-        '" fill="#1e0a09" />',
-    );
-    let fx = lerp(midx, mx, shadow),
-      front = lerp(fy - 1.4 * cam.scale, my - 1.6 * size, ease(t, 106, 135));
-    let w = lerp(3 * top[2], 4.3 * size, shadow),
-      fw = lerp(21, 14 * size, shadow);
-    let bx = lerp(midx - 5, mx, shadow),
-      by = lerp(fy + 112, my + 26 * size, shadow);
-    slabs += poly([
-      [fx - w, front],
-      [fx + w, front],
-      [bx + fw, by],
-      [bx - fw, by],
-    ]);
-  }
   let legs =
     op(1 - ease(settle, 0.36, 1), result) +
     op(ease(settle, 0, 0.68), g(mx, my, 1.1032, person(0.25, 0.48)));
@@ -706,33 +688,8 @@ function act(t) {
     op(ease(t, 130, 148), g(0, 8 * (1 - ease(t, 130, 148)), 1, wordmark.head)) +
       op(ease(t, 139, 158), wordmark.sub),
   );
-  const reflection =
-    t >= 91
-      ? ""
-      : op(
-          0.38 * (1 - ease(t, 62, 91)),
-          fill(
-            signal,
-            draw(t, {
-              ...cam,
-              shadow: true,
-              long: 1.95 - 1.09 * ramp(t, 43, 86),
-            }).result,
-          ),
-        );
-  let bottom = cam.h + cam.height * cam.scale;
-  let cast =
-    '<defs><linearGradient id="shade" x1="0" x2="0" y1="' +
-    (bottom - 7) +
-    '" y2="' +
-    (bottom + cam.scale * 21) +
-    '" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="0.62" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="light" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><rect width="1920" height="1080" fill="url(#shade)"/></mask></defs><g mask="url(#light)">' +
-    reflection +
-    "</g>";
   let action =
-    cast +
-    op(1 - shadow, floor) +
-    op(shadow, fill(signal, slabs)) +
+    fill(signal, shadowPath(t, cam, mx, my, size)) +
     back +
     fill(signal, legs) +
     fill(cream, name);
