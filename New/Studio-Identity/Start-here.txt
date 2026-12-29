@@ -1,0 +1,17 @@
+GARRETH DEAN PRODUCTIONS
+The Maker    /    Proposed studio identity
+
+The carved face represents the artist. The six-blade aperture represents the tools of the studio. The vertical split comes from the original studio emblem.
+
+Social profiles
+Use the square Profile file in the corresponding platform folder. Leave it centered. The crop preview is illustrative. For YouTube, use the whole 2560 × 1440 banner. The smaller horizontal preview shows the mobile crop. X and Bluesky share the same header image.
+
+Logo
+Use Emblem for icons. Horizontal fits a website header or production credit. Stacked works well on title cards. Wordmark is the studio name alone, for use alongside imagery. All four are supplied in ink and white as transparent PNGs and scalable SVG paths. No installed font is required. Leave space around the logo equal to at least the diameter of the aperture.
+
+Ink    #141413
+Ivory  #F7F5F0
+White  #FFFFFF
+
+Extras
+The square and vertical posts, link card and video end card carry the same identity. The Artwork folder contains the illustrations without lettering.

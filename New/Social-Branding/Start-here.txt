@@ -1,0 +1,26 @@
+GARRETH DEAN PRODUCTIONS
+Social artwork
+
+Use the full name Garreth Dean Productions for the display name on each account. Keep the profile icons centered at their original zoom. The square files include space for a circular crop.
+
+YouTube
+Upload Banner-2560x1440.jpg as the whole image. The logo and name sit inside the central area that phones display. The outer artwork is for wider screens. Use Profile-800.png as the profile image and Video-Watermark-512.png as the optional transparent watermark.
+
+X / Twitter and Bluesky
+Use the banner or header and profile image in the matching folder. Both headers are identical. Each profile image is sized for its destination.
+
+Preview.jpg shows simulated crops. The exact framing varies by device.
+
+Extras
+Use the landscape card for links, the square post for a feed, the vertical story for a phone and the 16:9 end card at the end of videos.
+
+Masters
+Studio-Mark.png is the transparent emblem. Studio-Lockup.png combines it with the full name. The SVG contains the lettering as paths, so it needs no installed fonts. Use these files over dark backgrounds. For text accompanying the logo, the website uses Barlow Condensed for headings and Source Sans 3 for body copy.
+
+Colours
+Black #050505     White #FAF9F7     Signal red #FF392C
+
+Sizing references
+https://support.google.com/youtube/answer/10456525?hl=en
+https://help.x.com/en/managing-your-account/how-to-customize-your-profile
+https://sproutsocial.com/insights/social-media-image-sizes-guide/
