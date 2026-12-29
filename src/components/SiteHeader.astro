@@ -1,14 +1,12 @@
 ---
 import { navItems } from "../data/site";
+import StudioBrand from "./StudioBrand.astro";
 
 const { currentPath } = Astro.props;
 ---
 
 <header class="site-header">
-  <a href="/" class="brand">
-    <img class="brand__mark" src="/assets/images/Logos/GDProductions_Logo_White.png" alt="GD Productions" />
-    <span class="brand__name">GD Productions</span>
-  </a>
+  <StudioBrand />
 
   <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
     <span></span>
