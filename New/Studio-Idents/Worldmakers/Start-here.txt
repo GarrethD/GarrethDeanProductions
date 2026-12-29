@@ -1,0 +1,18 @@
+GARRETH DEAN PRODUCTIONS     /     15—17
+
+15   First Light
+A mesh becomes a landscape. The player gets to explore the place the developer saw in a handful of triangles. Wordmark in Manrope.
+
+16   Worldsmith
+The two tips of the drafting compass frame a world in progress. A landscape appears as the instrument opens. Wordmark in Cinzel.
+
+17   Flight
+Flat shapes catch up with one another to form a living bird. The sweep of the wing carries the shapes forward. Wordmark in Space Grotesk.
+
+Compare.png and On-White.png show the studio credits above a header simulation and small icons. View them at 100% to check the sizes.
+
+Each folder includes a silent five-second H.264 opening at 1920 × 1080 and 30 frames per second. The matching studio signature and symbol come in black and white. The SVG lettering is outlined and needs no installed fonts.
+
+Use the detailed symbol for large artwork, Compact for the website and profile, and Micro for the smallest favicon. Use Profile.png across platforms, YouTube.png for the channel and X-Twitter-Bluesky.png for the other headers.
+
+These are studies for review. No live assets have changed.

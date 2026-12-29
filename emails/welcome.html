@@ -5,118 +5,184 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Welcome to GD Productions</title>
   <style>
-    .relay-choice:hover { background-color:#473039 !important; color:#ffffff !important; }
-    .choice-right:hover { background-color:#233a33 !important; color:#ceffea !important; }
-    .relay-choice:hover ~ .relay-screen .relay-patrol,
-    .relay-choice:hover ~ .relay-screen .relay-ready,
-    .gaze-zone:hover ~ .relay-view .relay-patrol,
-    .gaze-zone:hover ~ .relay-view .relay-ready { display:none !important; }
-    .choice-left:hover ~ .relay-screen .gaze-left,
-    .zone-left:hover ~ .relay-view .gaze-left,
-    .choice-center:hover ~ .relay-screen .gaze-center,
-    .zone-center:hover ~ .relay-view .gaze-center,
-    .choice-right:hover ~ .relay-screen .gaze-right,
-    .zone-right:hover ~ .relay-view .gaze-right { display:block !important; }
+    .eye-guide:hover { color:#ffe7de !important; background-color:#45242f !important; }
+    .eye-guide:hover ~ .eye-screen .eye-idle,
+    .eye-zone:hover ~ .eye-idle { display:none !important; }
+    .eye-look-1:hover ~ .eye-screen .eye-frame-1, .eye-look-1:hover ~ .eye-frame-1,
+    .eye-look-2:hover ~ .eye-screen .eye-frame-2, .eye-look-2:hover ~ .eye-frame-2,
+    .eye-look-3:hover ~ .eye-screen .eye-frame-3, .eye-look-3:hover ~ .eye-frame-3,
+    .eye-look-4:hover ~ .eye-screen .eye-frame-4, .eye-look-4:hover ~ .eye-frame-4,
+    .eye-look-5:hover ~ .eye-screen .eye-frame-5, .eye-look-5:hover ~ .eye-frame-5 { display:block !important; }
     @media screen and (max-width: 420px) {
       .welcome-title { font-size:30px !important; }
+      .eye-guide, .eye-guide-label { display:none !important; }
+    }
+    @media screen and (max-width: 360px) {
+      .welcome-title { font-size:28px !important; }
     }
   </style>
   <style>
     @media (hover: hover) and (pointer: fine) {
-      .relay-screen { position:relative; }
-      .gaze-zone {
-        display:block !important; position:absolute; top:0; bottom:0; width:33.333%; z-index:1;
-      }
-      .zone-left { left:0; }
-      .zone-center { left:33.333%; }
-      .zone-right { right:0; }
+      .eye-motion { position:relative; }
+      .eye-zone { display:block !important; position:absolute; top:0; bottom:0; width:20%; z-index:1; }
+      .eye-zone.eye-look-1 { left:0; }
+      .eye-zone.eye-look-2 { left:20%; }
+      .eye-zone.eye-look-3 { left:40%; }
+      .eye-zone.eye-look-4 { left:60%; }
+      .eye-zone.eye-look-5 { left:80%; }
+    }
+  </style>
+  <style>
+    .eye-trigger::-webkit-details-marker, .blink-pick > summary::-webkit-details-marker { display:none; }
+    .eye-reaction[open] .eye-screen { animation:eye-blink 460ms ease-in-out; }
+    .eye-reaction[open] .eye-tap-label { display:none !important; }
+    details.blink-pick[open] > .blink-feedback,
+    details.blink-answer-key[open] > .blink-feedback { display:block !important; }
+    .blink-match[open] > summary { background-color:#244036 !important; color:#d5ffec !important; }
+    .blink-miss[open] > summary { background-color:#4e2a35 !important; color:#ffe2dc !important; }
+    @keyframes eye-blink {
+      0%, 100% { clip-path:inset(0); }
+      36%, 49% { clip-path:inset(46% 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .eye-motion, .eye-guide, .eye-guide-label { display:none !important; }
+      .eye-rest { display:block !important; }
+      .eye-screen { animation:none !important; }
     }
   </style>
 </head>
 <body style="margin:0;padding:0;background-color:#08080a;color:#f2f1ed;font-family:Arial,Helvetica,sans-serif;">
   <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">{{PreviewText}}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</div>
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#08080a" style="background-color:#08080a;">
-    <tr>
-      <td align="center" style="padding:28px 12px;">
-        <!--[if mso]><table role="presentation" width="600" align="center"><tr><td><![endif]-->
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#141214" style="width:100%;max-width:600px;background-color:#141214;border:1px solid #342b30;">
-          <tr>
-            <td style="padding:26px 26px 19px;border-top:4px solid #e34f46;">
-              <h1 class="welcome-title" style="margin:0;color:#fff4ef;font:900 38px/1.05 Arial,Helvetica,sans-serif;letter-spacing:-1.5px;">Welcome to<br>GD Productions.</h1>
-              <p style="margin:16px 0 0;color:#dfd3d4;font:16px/1.55 Arial,Helvetica,sans-serif;">Hey, I&rsquo;m Garreth. Thanks for joining me behind the scenes. You&rsquo;ll get development updates, trailers, and release news as our catalogue grows. To start, here&rsquo;s a playable transmission from one of our games.</p>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:0 14px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#0e0b0e" style="width:100%;border:1px solid #533840;background-color:#0e0b0e;">
-                <tr>
-                  <td style="padding:17px 15px 13px;">
-                    <p style="margin:0 0 7px;color:#ff948b;font:700 11px/1.4 'Courier New',monospace;letter-spacing:1.4px;">CLOAKED PROTOCOL / RELAY TEST</p>
-                    <h2 style="margin:0 0 7px;color:#fff4ef;font:800 25px/1.1 Arial,Helvetica,sans-serif;">Find the live relay.</h2>
-                    <p style="margin:0;color:#dfd3d4;font:15px/1.5 Arial,Helvetica,sans-serif;">Watch where the eye settles. Hover to test a relay, or choose one to open its response.</p>
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="padding:0 8px;text-align:center;font-size:0;">
-                    <a class="relay-choice choice-left" href="https://garrethdean.com/?relay=a7#cloaked-protocol-title" aria-label="Choose relay A7" style="display:inline-block;width:29%;margin:0 1%;padding:12px 0;border:1px solid #70454c;background-color:#271c21;color:#fff4ef;font:700 16px/20px 'Courier New',monospace;text-decoration:none;">A7</a>
-                    <a class="relay-choice choice-center" href="https://garrethdean.com/?relay=c4#cloaked-protocol-title" aria-label="Choose relay C4" style="display:inline-block;width:29%;margin:0 1%;padding:12px 0;border:1px solid #70454c;background-color:#271c21;color:#fff4ef;font:700 16px/20px 'Courier New',monospace;text-decoration:none;">C4</a>
-                    <a class="relay-choice choice-right" href="https://garrethdean.com/?relay=e9#cloaked-protocol-title" aria-label="Choose relay E9" style="display:inline-block;width:29%;margin:0 1%;padding:12px 0;border:1px solid #70454c;background-color:#271c21;color:#fff4ef;font:700 16px/20px 'Courier New',monospace;text-decoration:none;">E9</a>
-                    <div class="relay-screen" style="margin:12px 0 0;background-color:#0e0b0e;">
-                      <!--[if !mso]><!-->
-                      <a class="gaze-zone zone-left" href="https://garrethdean.com/?relay=a7#cloaked-protocol-title" tabindex="-1" aria-hidden="true" style="display:none;mso-hide:all;"></a>
-                      <a class="gaze-zone zone-center" href="https://garrethdean.com/?relay=c4#cloaked-protocol-title" tabindex="-1" aria-hidden="true" style="display:none;mso-hide:all;"></a>
-                      <a class="gaze-zone zone-right" href="https://garrethdean.com/?relay=e9#cloaked-protocol-title" tabindex="-1" aria-hidden="true" style="display:none;mso-hide:all;"></a>
-                      <!--<![endif]-->
-                      <div class="relay-view">
-                        <a class="relay-patrol" href="https://garrethdean.com/#cloaked-protocol-title" style="display:block;color:#ffb5ad;text-decoration:none;">
-                          <img src="https://garrethdean.com/assets/images/newsletter-signal-eye.gif" alt="Cloaked Protocol surveillance eye. Open the live feed." width="552" style="display:block;width:100%;max-width:552px;height:auto;border:0;color:#ffb5ad;font:14px/1.4 Arial,sans-serif;">
-                        </a>
-                        <!--[if !mso]><!-->
-                        <img class="gaze-left" src="https://garrethdean.com/assets/images/newsletter-eye-left.jpg" alt="" width="552" style="display:none;width:100%;max-width:552px;height:auto;border:0;mso-hide:all;">
-                        <img class="gaze-center" src="https://garrethdean.com/assets/images/newsletter-eye-center.jpg" alt="" width="552" style="display:none;width:100%;max-width:552px;height:auto;border:0;mso-hide:all;">
-                        <img class="gaze-right" src="https://garrethdean.com/assets/images/newsletter-eye-right.jpg" alt="" width="552" style="display:none;width:100%;max-width:552px;height:auto;border:0;mso-hide:all;">
-                        <!--<![endif]-->
-                        <div style="padding:8px 4px;color:#dfb0b3;font:700 11px/17px 'Courier New',monospace;" aria-hidden="true">
-                          <span class="relay-ready" style="display:block;">AWAITING RELAY</span>
-                          <!--[if !mso]><!-->
-                          <span class="gaze-left" style="display:none;mso-hide:all;">A7 &middot; DECOY SIGNAL</span>
-                          <span class="gaze-center" style="display:none;mso-hide:all;">C4 &middot; DECOY SIGNAL</span>
-                          <span class="gaze-right" style="display:none;color:#b6edda;mso-hide:all;">E9 &middot; SIGNAL LOCKED</span>
-                          <!--<![endif]-->
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="padding:5px 15px 14px;color:#c5b7bc;font:13px/1.6 Arial,Helvetica,sans-serif;">
-                    Feed frozen? Find the only relay that repeats.<br><span style="color:#ffaaa1;font:700 13px/1.7 'Courier New',monospace;">A7&nbsp; / &nbsp;E9&nbsp; / &nbsp;C4&nbsp; / &nbsp;E9</span>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:20px 26px 25px;">
-              <a href="https://garrethdean.com/games" style="color:#ffaaa1;font:700 15px/1.5 Arial,Helvetica,sans-serif;text-decoration:underline;">Explore all our games</a>
-              <p style="margin:16px 0 0;color:#dfd3d4;font:15px/1.5 Arial,Helvetica,sans-serif;">Thanks for playing,<br><strong style="color:#fff4ef;">Garreth</strong></p>
-            </td>
-          </tr>
-        </table>
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;">
-          <tr>
-            <td align="center" style="padding:16px 14px 0;color:#a89ca3;font:12px/1.6 Arial,Helvetica,sans-serif;">
-              You signed up for game updates from GD Productions.<br>
-              {{SenderInfoLine}}<br>
-              <a href="{{UnsubscribeURL}}" style="color:#d8cbd1;text-decoration:underline;">Unsubscribe</a>
-              &nbsp;&middot;&nbsp;
-              <a href="{{RewardsURL}}" style="color:#d8cbd1;text-decoration:underline;">Sent with EmailOctopus</a>
-            </td>
-          </tr>
-        </table>
-        <!--[if mso]></td></tr></table><![endif]-->
-      </td>
-    </tr>
+    <tr><td align="center" style="padding:28px 12px;">
+      <!--[if mso]><table role="presentation" width="600" align="center"><tr><td><![endif]-->
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#141214" style="width:100%;max-width:600px;background-color:#141214;border:1px solid #342b30;">
+        <tr><td style="padding:26px 26px 22px;border-top:4px solid #e34f46;">
+          <h1 class="welcome-title" style="margin:0;color:#fff4ef;font:900 38px/1.05 Arial,Helvetica,sans-serif;letter-spacing:-1.5px;">Welcome to<br>GD Productions.</h1>
+          <p style="margin:16px 0 0;color:#dfd3d4;font:16px/1.55 Arial,Helvetica,sans-serif;">Hey, I&rsquo;m Garreth. Thanks for joining me behind the scenes. You&rsquo;ll get development updates, new trailers, and release news from across the studio as our game catalogue grows.</p>
+        </td></tr>
+        <tr><td align="center" bgcolor="#100d12" style="padding:12px 12px 8px;text-align:center;font-size:0;background-color:#100d12;">
+          <details class="eye-reaction">
+            <summary class="eye-trigger" aria-label="Blink the ASCII eye" style="display:block;list-style:none;cursor:pointer;">
+              <!--[if !mso]><!-->
+              <span class="eye-guide-label" style="display:block;margin:0 0 6px;color:#dcaaab;font:700 11px/1.4 'Courier New',monospace;letter-spacing:1px;">HOVER ACROSS THE EYE OR ITS MARKERS</span>
+              <span class="eye-guide eye-look-1" style="display:inline-block;width:19%;padding:5px 0;background-color:#291b23;color:#c5939a;font:700 15px/18px 'Courier New',monospace;" aria-hidden="true">&lsaquo;</span>
+              <span class="eye-guide eye-look-2" style="display:inline-block;width:19%;padding:5px 0;background-color:#2d1f27;color:#c5939a;font:700 15px/18px 'Courier New',monospace;" aria-hidden="true">&lsaquo;</span>
+              <span class="eye-guide eye-look-3" style="display:inline-block;width:19%;padding:5px 0;background-color:#32232b;color:#e3b4b2;font:700 15px/18px 'Courier New',monospace;" aria-hidden="true">&middot;</span>
+              <span class="eye-guide eye-look-4" style="display:inline-block;width:19%;padding:5px 0;background-color:#2d1f27;color:#c5939a;font:700 15px/18px 'Courier New',monospace;" aria-hidden="true">&rsaquo;</span>
+              <span class="eye-guide eye-look-5" style="display:inline-block;width:19%;padding:5px 0;background-color:#291b23;color:#c5939a;font:700 15px/18px 'Courier New',monospace;" aria-hidden="true">&rsaquo;</span>
+              <!--<![endif]-->
+              <span class="eye-screen" style="display:block;margin:8px 0 0;background-color:#0e0b0e;">
+                <span class="eye-motion" style="display:block;">
+                  <!--[if !mso]><!-->
+                  <span class="eye-zone eye-look-1" style="display:none;mso-hide:all;" aria-hidden="true"></span>
+                  <span class="eye-zone eye-look-2" style="display:none;mso-hide:all;" aria-hidden="true"></span>
+                  <span class="eye-zone eye-look-3" style="display:none;mso-hide:all;" aria-hidden="true"></span>
+                  <span class="eye-zone eye-look-4" style="display:none;mso-hide:all;" aria-hidden="true"></span>
+                  <span class="eye-zone eye-look-5" style="display:none;mso-hide:all;" aria-hidden="true"></span>
+                  <!--<![endif]-->
+                  <img class="eye-idle" src="assets/welcome-eye-idle.gif" alt="An ASCII eye glances around and blinks." width="574" style="display:block;width:100%;max-width:574px;height:auto;border:0;color:#ffb5ad;font:14px/1.4 Arial,sans-serif;">
+                  <!--[if !mso]><!-->
+                  <img class="eye-frame-1" src="assets/welcome-eye-far-left.gif" alt="" width="574" style="display:none;width:100%;max-width:574px;height:auto;border:0;mso-hide:all;">
+                  <img class="eye-frame-2" src="assets/welcome-eye-left.gif" alt="" width="574" style="display:none;width:100%;max-width:574px;height:auto;border:0;mso-hide:all;">
+                  <img class="eye-frame-3" src="assets/welcome-eye-center.gif" alt="" width="574" style="display:none;width:100%;max-width:574px;height:auto;border:0;mso-hide:all;">
+                  <img class="eye-frame-4" src="assets/welcome-eye-right.gif" alt="" width="574" style="display:none;width:100%;max-width:574px;height:auto;border:0;mso-hide:all;">
+                  <img class="eye-frame-5" src="assets/welcome-eye-far-right.gif" alt="" width="574" style="display:none;width:100%;max-width:574px;height:auto;border:0;mso-hide:all;">
+                  <!--<![endif]-->
+                </span>
+                <!--[if !mso]><!-->
+                <img class="eye-rest" src="assets/welcome-eye-rest.jpg" alt="An eye rendered in ASCII characters." width="574" style="display:none;width:100%;max-width:574px;height:auto;border:0;mso-hide:all;">
+                <!--<![endif]-->
+              </span>
+              <span class="eye-tap-label" style="display:block;padding:13px 6px;color:#ffb4a9;font:700 12px/18px 'Courier New',monospace;letter-spacing:1px;">TAP THE EYE TO MAKE IT BLINK</span>
+            </summary>
+            <p style="margin:0;padding:13px 6px;background-color:#251b23;color:#ffd2c9;font:700 12px/18px 'Courier New',monospace;">SIGNAL RECEIVED &middot; THE EYE SAW YOU</p>
+          </details>
+          <p style="margin:5px 0 7px;font:12px/1.5 Arial,Helvetica,sans-serif;"><a href="{{WebVersionURL}}" style="color:#e9bec4;text-decoration:underline;">Open interactive version in browser</a></p>
+        </td></tr>
+        <tr><td style="padding:20px 24px 0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#21181e" style="width:100%;background-color:#21181e;border:1px solid #5b3e48;">
+            <tr><td style="padding:16px 17px 18px;">
+              <p style="margin:0 0 5px;color:#ffaba2;font:700 11px/1.4 'Courier New',monospace;letter-spacing:1.2px;">OPTIONAL MINI-GAME</p>
+              <h2 style="margin:0 0 6px;color:#fff4ef;font:800 25px/1.15 Arial,Helvetica,sans-serif;">Blink Back</h2>
+              <p style="margin:0 0 15px;color:#dfd3d4;font:15px/1.5 Arial,Helvetica,sans-serif;">Match the eye&rsquo;s blink rhythm in each recording. One bar is short. Three joined bars are long. Tap or click a choice for feedback.</p>
+              <div style="padding:11px 11px 6px;background-color:#100d12;border:1px solid #553843;">
+                <p style="margin:0 0 4px;color:#ffaba2;font:700 11px/1.4 'Courier New',monospace;letter-spacing:1px;">RECORDING 1</p>
+                <p style="margin:0 0 10px;color:#ee9e97;font:700 21px/1.3 'Courier New',monospace;letter-spacing:3px;"><span aria-hidden="true">&#9646;&nbsp; &#9644;&#9644;&#9644;&nbsp; &#9646;</span><span style="font:13px/1.3 Arial,sans-serif;letter-spacing:0;"> &nbsp;1 &middot; 3 &middot; 1 beats</span></p>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;table-layout:fixed;">
+                  <tr>
+                    <td width="33%" valign="top" style="padding:0 2px;">
+                      <details name="blink-recording-1" class="blink-pick blink-miss" style="background-color:#2b1d27;">
+                        <summary aria-label="A, short short long" style="display:block;list-style:none;cursor:pointer;padding:13px 2px;text-align:center;color:#fff4ef;font:700 12px/18px 'Courier New',monospace;">A &nbsp;&middot;&middot;&minus;</summary>
+                        <p class="blink-feedback" style="display:none;mso-hide:all;margin:0;padding:6px 2px;text-align:center;color:#ffaaa1;font:700 11px/15px 'Courier New',monospace;">TRY AGAIN</p>
+                      </details>
+                    </td>
+                    <td width="33%" valign="top" style="padding:0 2px;">
+                      <details name="blink-recording-1" class="blink-pick blink-match" style="background-color:#2b1d27;">
+                        <summary aria-label="B, short long short" style="display:block;list-style:none;cursor:pointer;padding:13px 2px;text-align:center;color:#fff4ef;font:700 12px/18px 'Courier New',monospace;">B &nbsp;&middot;&minus;&middot;</summary>
+                        <p class="blink-feedback" style="display:none;mso-hide:all;margin:0;padding:6px 2px;text-align:center;color:#b6edda;font:700 11px/15px 'Courier New',monospace;">MATCHED</p>
+                      </details>
+                    </td>
+                    <td width="33%" valign="top" style="padding:0 2px;">
+                      <details name="blink-recording-1" class="blink-pick blink-miss" style="background-color:#2b1d27;">
+                        <summary aria-label="C, long short short" style="display:block;list-style:none;cursor:pointer;padding:13px 2px;text-align:center;color:#fff4ef;font:700 12px/18px 'Courier New',monospace;">C &nbsp;&minus;&middot;&middot;</summary>
+                        <p class="blink-feedback" style="display:none;mso-hide:all;margin:0;padding:6px 2px;text-align:center;color:#ffaaa1;font:700 11px/15px 'Courier New',monospace;">TRY AGAIN</p>
+                      </details>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:6px 2px 2px;color:#bba2aa;font:11px/17px 'Courier New',monospace;">&middot; SHORT &nbsp; &minus; LONG</p>
+              </div>
+              <div style="margin-top:8px;padding:11px 11px 6px;background-color:#100d12;border:1px solid #553843;">
+                <p style="margin:0 0 4px;color:#ffaba2;font:700 11px/1.4 'Courier New',monospace;letter-spacing:1px;">RECORDING 2</p>
+                <p style="margin:0 0 10px;color:#ee9e97;font:700 21px/1.3 'Courier New',monospace;letter-spacing:3px;"><span aria-hidden="true">&#9644;&#9644;&#9644;&nbsp; &#9646;&nbsp; &#9644;&#9644;&#9644;</span><span style="font:13px/1.3 Arial,sans-serif;letter-spacing:0;"> &nbsp;3 &middot; 1 &middot; 3 beats</span></p>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;table-layout:fixed;">
+                  <tr>
+                    <td width="33%" valign="top" style="padding:0 2px;">
+                      <details name="blink-recording-2" class="blink-pick blink-miss" style="background-color:#2b1d27;">
+                        <summary aria-label="A, long long short" style="display:block;list-style:none;cursor:pointer;padding:13px 2px;text-align:center;color:#fff4ef;font:700 12px/18px 'Courier New',monospace;">A &nbsp;&minus;&minus;&middot;</summary>
+                        <p class="blink-feedback" style="display:none;mso-hide:all;margin:0;padding:6px 2px;text-align:center;color:#ffaaa1;font:700 11px/15px 'Courier New',monospace;">TRY AGAIN</p>
+                      </details>
+                    </td>
+                    <td width="33%" valign="top" style="padding:0 2px;">
+                      <details name="blink-recording-2" class="blink-pick blink-miss" style="background-color:#2b1d27;">
+                        <summary aria-label="B, short long long" style="display:block;list-style:none;cursor:pointer;padding:13px 2px;text-align:center;color:#fff4ef;font:700 12px/18px 'Courier New',monospace;">B &nbsp;&middot;&minus;&minus;</summary>
+                        <p class="blink-feedback" style="display:none;mso-hide:all;margin:0;padding:6px 2px;text-align:center;color:#ffaaa1;font:700 11px/15px 'Courier New',monospace;">TRY AGAIN</p>
+                      </details>
+                    </td>
+                    <td width="33%" valign="top" style="padding:0 2px;">
+                      <details name="blink-recording-2" class="blink-pick blink-match" style="background-color:#2b1d27;">
+                        <summary aria-label="C, long short long" style="display:block;list-style:none;cursor:pointer;padding:13px 2px;text-align:center;color:#fff4ef;font:700 12px/18px 'Courier New',monospace;">C &nbsp;&minus;&middot;&minus;</summary>
+                        <p class="blink-feedback" style="display:none;mso-hide:all;margin:0;padding:6px 2px;text-align:center;color:#b6edda;font:700 11px/15px 'Courier New',monospace;">MATCHED</p>
+                      </details>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:6px 2px 2px;color:#bba2aa;font:11px/17px 'Courier New',monospace;">&middot; SHORT &nbsp; &minus; LONG</p>
+              </div>
+              <details class="blink-answer-key" style="margin:13px 0 0;color:#e3c9cf;font:13px/1.5 Arial,Helvetica,sans-serif;">
+                <summary style="color:#ffb4a9;cursor:pointer;text-decoration:underline;">Answer key</summary>
+                <p class="blink-feedback" style="display:none;mso-hide:all;margin:6px 0 0;">Recording 1 is B, short, long, short.<br>Recording 2 is C, long, short, long.</p>
+              </details>
+              <p style="margin:8px 0 0;color:#dfd3d4;font:13px/1.5 Arial,Helvetica,sans-serif;">Choices unresponsive? <a href="{{WebVersionURL}}" style="color:#ffb4a9;text-decoration:underline;">Play in your browser</a>.</p>
+            </td></tr>
+          </table>
+        </td></tr>
+        <tr><td style="padding:20px 26px 25px;">
+          <a href="https://garrethdean.com/games" style="color:#ffaaa1;font:700 15px/1.5 Arial,Helvetica,sans-serif;text-decoration:underline;">Explore all our games</a>
+          <p style="margin:16px 0 0;color:#dfd3d4;font:15px/1.5 Arial,Helvetica,sans-serif;">Glad you&rsquo;re here,<br><strong style="color:#fff4ef;">Garreth</strong></p>
+        </td></tr>
+      </table>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;">
+        <tr><td align="center" style="padding:16px 14px 0;color:#a89ca3;font:12px/1.6 Arial,Helvetica,sans-serif;">
+          You signed up for game updates from GD Productions.<br>{{SenderInfoLine}}<br>
+          <a href="{{UnsubscribeURL}}" style="color:#d8cbd1;text-decoration:underline;">Unsubscribe</a>
+          &nbsp;&middot;&nbsp;
+          <a href="{{RewardsURL}}" style="color:#d8cbd1;text-decoration:underline;">Sent with EmailOctopus</a>
+        </td></tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td></tr>
   </table>
 </body>
 </html>
